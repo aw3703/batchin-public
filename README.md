@@ -107,7 +107,7 @@ BatchIn manages verified routes, price gates, and latency baselines for 32 flags
 | Category | Model ID | Upstream Capability | Context Window | Verified Status |
 | :--- | :--- | :--- | :---: | :---: |
 | **Flagship Reasoning & Math** | `deepseek-v4-pro` | DeepSeek Next-Gen Reasoning | 128K | `available` |
-| | `deepseek-v4-flash` | Ultra-Fast Reasoning / Agentic | 128K | `available` |
+| | `deepseek-v4.1-flash` | Ultra-Fast Reasoning / Agentic | 128K | `available` |
 | | `qwen3.8-max` | Qwen 3.8 Ultra Long-Context | **1,000K (1M)** | `available` |
 | | `kimi-k3.1-pro` | Moonshot K3.1 Advanced Agentic | 256K | `available` |
 | | `kimi-k3` | Moonshot K3 Long-Horizon Context | 200K | `available` |

@@ -14,7 +14,12 @@
   "bugs": {
     "url": "https://github.com/aw3703/batchin-public/issues"
   },
-  "keywords": ["batchin", "ai", "sdk", "integration"],
+  "keywords": [
+    "batchin",
+    "ai",
+    "sdk",
+    "integration"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
@@ -22,13 +27,16 @@
     }
   },
   "types": "./src/index.d.ts",
-  "files": ["src", "README.md"],
+  "files": [
+    "src",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node --test test/*.test.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "typescript": "^7.0.2"
   }
 }

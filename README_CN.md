@@ -107,7 +107,7 @@ BatchIn 实时管理 32 个已验证路由、价格与延迟基准的顶尖基�
 | 分类 | 模型 ID | 模型能力与特点 | 上下文窗口 | 可用状态 |
 | :--- | :--- | :--- | :---: | :---: |
 | **旗舰推理与长上下文** | `deepseek-v4-pro` | 深度求索第四代旗舰推理模型 | 128K | `available` |
-| | `deepseek-v4-flash` | 超高速长程推理 / Agent 专用 | 128K | `available` |
+| | `deepseek-v4.1-flash` | 超高速长程推理 / Agent 专用 | 128K | `available` |
 | | `qwen3.8-max` | 通义千问 3.8 超长上下文旗舰 | **1,000K (100万)** | `available` |
 | | `kimi-k3.1-pro` | 月之暗面 K3.1 进阶智能体模型 | 256K | `available` |
 | | `kimi-k3` | 月之暗面 K3 长程上下文模型 | 200K | `available` |

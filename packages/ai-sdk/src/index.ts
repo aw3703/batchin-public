@@ -5,15 +5,15 @@
 
 export type BatchInModelId =
   | "deepseek-v4-pro"
-  | "deepseek-v4-flash"
   | "deepseek-v4.1-flash"
   | "qwen3.8-max"
   | "hy4-preview"
   | "glm-5.3"
   | "glm-5.3-flash"
   | "kimi-k3"
-  | "kimi-k2.7-code"
   | "minimax-m3"
+  | "gpt-6.2-sol"
+  | "claude-sonnet-5.5"
   | (string & {});
 
 export interface BatchInProviderSettings {
@@ -45,8 +45,9 @@ export class BatchInProvider {
   private readonly headers: Record<string, string>;
 
   constructor(settings: BatchInProviderSettings = {}) {
-    this.apiKey = settings.apiKey || (typeof process !== "undefined" ? process.env?.BATCHIN_API_KEY || "" : "");
-    this.baseURL = (settings.baseURL || (typeof process !== "undefined" ? process.env?.BATCHIN_BASE_URL : "") || "https://api.batchin.tech/v1").replace(/\/$/, "");
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+    this.apiKey = settings.apiKey || env?.BATCHIN_API_KEY || "";
+    this.baseURL = (settings.baseURL || env?.BATCHIN_BASE_URL || "https://api.batchin.tech/v1").replace(/\/$/, "");
     this.headers = settings.headers || {};
   }
 

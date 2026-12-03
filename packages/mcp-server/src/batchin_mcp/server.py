@@ -357,7 +357,7 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             fallbacks = {
                 "high": ["deepseek-v4-pro", "qwen3.8-max", "kimi-k3"],
                 "mid": ["deepseek-v4.1-flash", "glm-5.3", "minimax-m3"],
-                "low": ["deepseek-v4-flash", "glm-5.3-flash", "kimi-k2.7-code"],
+                "low": ["deepseek-v4.1-flash", "glm-5.3-flash", "kimi-k3"],
             }
             chain = fallbacks.get(reasoning_tier, fallbacks["mid"])
             available = [m.get("id") for m in models_data.get("data", [])] if isinstance(models_data, dict) else []

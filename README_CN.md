@@ -10,13 +10,13 @@
 
 # BatchIn
 
-### 聚焦国产前沿模型的可验证推理网关 · OpenAI & Anthropic 双协议兼容 · VaaS 密码学存证
+### 聚焦开源前沿模型的可验证推理网关 · OpenAI & Anthropic 双协议兼容 · VaaS 密码学存证
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=for-the-badge)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://api.batchin.tech/openapi.json)
 
-[**云端控制台**](https://batchin.tech) · [**国产前沿模型目录**](https://batchin.tech/zh/models) · [**AltData 物理评测（Preview）**](https://batchin.tech/zh/benchmarks) · [**VaaS 收据验真**](https://batchin.tech/zh/verify) · [**English README**](README.md)
+[**云端控制台**](https://batchin.tech) · [**开源模型目录**](https://batchin.tech/zh/models) · [**AltData 物理评测（Preview）**](https://batchin.tech/zh/benchmarks) · [**VaaS 收据验真**](https://batchin.tech/zh/verify) · [**English README**](README.md)
 
 </div>
 
@@ -24,16 +24,16 @@
 
 ## 为什么选择 BatchIn？
 
-自主编程与多步 Agent 框架（**Claude Code**、**Cline**、**Roo Code**、**Cursor**、**OpenHands**）在长上下文和多轮工具调用中消耗极高。**BatchIn** 提供面向 **国产前沿模型** 的统一美元计费推理网关，原生同时兼容 **OpenAI（`/v1/chat/completions`、`/v1/responses`）** 与 **Anthropic（`/v1/messages`）** 协议：
+自主编程与多步 Agent 框架（**Claude Code**、**Cline**、**Roo Code**、**Cursor**、**OpenHands**）在长上下文和多轮工具调用中消耗极高。**BatchIn** 提供面向 **开源前沿模型** 的统一美元计费推理网关，原生同时兼容 **OpenAI（`/v1/chat/completions`、`/v1/responses`）** 与 **Anthropic（`/v1/messages`）** 协议：
 
-- **主推国产前沿模型（兼顾海外兼容路由）**：一站式提供 **Kimi K3.1 Pro**、**MiniMax-M4**、**GLM-5.4**、**DeepSeek-V4-Pro**、**DeepSeek-V4.1-Flash**、**Qwen3.8-Max** 与 **Kling-v3**，并保留海外模型二级兼容路由，保障既有调用零中断。
+- **主推开源前沿模型（兼顾闭源兼容路由）**：一站式提供 **Kimi K3.1 Pro**、**MiniMax-M4**、**GLM-5.4**、**DeepSeek-V4-Pro**、**DeepSeek-V4.1-Flash**、**Qwen3.8-Max** 与 **Kling-v3**，并保留闭源模型二级兼容路由，保障既有调用零中断。
 - **开箱接入 Claude Code / Cursor / Cline**：仅需修改 `ANTHROPIC_BASE_URL` 或 `OPENAI_BASE_URL` 指向 `api.batchin.tech`，无需改写业务代码。
 - **VaaS 可验证执行存证**：每次计费调用均生成基于 **RFC 8032 Ed25519** 的密码学签名收据，可在 [`batchin.tech/zh/verify`](https://batchin.tech/zh/verify) 或通过开源 `vaas-sdk` 离线校验。
 - **BatchIn-AltData 物理世界基准评测（`v0.2-dev Preview`）**：面向具身物理与工业双控的第一性原理评测集，用抗背题盲测验证模型真实推理能力与未降级执行质量。
 
 ---
 
-## 主推国产前沿模型矩阵
+## 主推开源前沿模型矩阵
 
 | 模型 ID | 厂商 | 上下文 | 兼容协议 | BatchIn PAYG（美元 / 1M 输入 / 输出） | 核心场景 |
 | :--- | :--- | :--- | :--- | :--- | :--- |

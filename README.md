@@ -10,14 +10,14 @@
 
 # BatchIn
 
-### Verifiable Chinese Frontier Model Gateway · OpenAI & Anthropic Dual-Protocol API · VaaS Execution Receipts
+### Verifiable Open-Source Model Gateway · OpenAI & Anthropic Dual-Protocol API · VaaS Execution Receipts
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=for-the-badge)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://api.batchin.tech/openapi.json)
 [![TypeScript 7](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](package.json)
 
-[**Cloud Console**](https://batchin.tech) · [**Chinese Frontier Catalog**](https://batchin.tech/en/models) · [**AltData Benchmarks (Preview)**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify) · [**中文文档**](README_CN.md)
+[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**AltData Benchmarks (Preview)**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify) · [**中文文档**](README_CN.md)
 
 </div>
 
@@ -25,16 +25,16 @@
 
 ## Why BatchIn?
 
-Coding agents (**Claude Code**, **Cline**, **Roo Code**, **Cursor**, **OpenHands**) burn millions of tokens on long-horizon planning and tool loops. **BatchIn** provides a single, verifiable USD-billed API gateway focused on **Chinese frontier models** with native **OpenAI (`/v1/chat/completions`, `/v1/responses`)** and **Anthropic (`/v1/messages`)** protocol compatibility:
+Coding agents (**Claude Code**, **Cline**, **Roo Code**, **Cursor**, **OpenHands**) burn millions of tokens on long-horizon planning and tool loops. **BatchIn** provides a single, verifiable USD-billed API gateway focused on **open-source frontier models** with native **OpenAI (`/v1/chat/completions`, `/v1/responses`)** and **Anthropic (`/v1/messages`)** protocol compatibility:
 
-- **Chinese Frontier Focus (+ Global Compatibility Routes)**: First-class access to **Kimi K3.1 Pro**, **MiniMax-M4**, **GLM-5.4**, **DeepSeek-V4-Pro**, **DeepSeek-V4.1-Flash**, **Qwen3.8-Max**, and **Kling-v3**, with secondary compatibility routing for global models so existing integrations never break.
+- **Open-Source Frontier Focus (+ Closed-Weight Compatibility)**: First-class access to **Kimi K3.1 Pro**, **MiniMax-M4**, **GLM-5.4**, **DeepSeek-V4-Pro**, **DeepSeek-V4.1-Flash**, **Qwen3.8-Max**, and **Kling-v3**, with secondary compatibility routing for closed-weight models so existing integrations never break.
 - **Drop-In Claude Code & Agent Harnesses**: Point `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL` to `api.batchin.tech`—no SDK rewrite required.
 - **Verifiable AI as a Service (VaaS)**: Every billable execution emits a cryptographically signed **RFC 8032 Ed25519 receipt** verifiable via [`batchin.tech/en/verify`](https://batchin.tech/en/verify) or our open-source `vaas-sdk-ts` / `vaas-sdk-python` packages.
 - **BatchIn-AltData Physical-World Benchmarks (`v0.2-dev Preview`)**: First-principles physical-world & industrial dual-control evaluation suite designed to detect silent quantization and model downgrades.
 
 ---
 
-## Featured Chinese Frontier Models
+## Featured Open-Source Frontier Models
 
 | Model ID | Lab | Context | Protocols | BatchIn PAYG (USD / 1M Input / Output) | Best For |
 | :--- | :--- | :--- | :--- | :--- | :--- |

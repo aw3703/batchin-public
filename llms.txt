@@ -20,11 +20,26 @@ The same evidence boundary applies to multimodal tasks, Stripe, x402, USDC, VaaS
 - `@batchin/vaas` and `batchin-vaas`: receipt and evidence verification.
 - `@batchin/contracts`: public Solidity interfaces; verify deployment status before use.
 
-## Install
+## Quickstart / Install
+
+Connect immediately using any OpenAI- or Anthropic-compatible SDK (no custom package required):
 
 ```bash
-npm install @batchin/sdk
-pip install batchin
+# Python (OpenAI SDK)
+pip install openai
+# Set base_url="https://api.batchin.tech/v1" and api_key="bi_live_..."
+
+# TypeScript / Claude Code / Cline / Roo Code
+export ANTHROPIC_BASE_URL="https://api.batchin.tech"
+export ANTHROPIC_API_KEY="bi_live_..."
+export ANTHROPIC_MODEL="kimi-k3.1-pro"
+```
+
+Or build the workspace packages directly from source (npm/PyPI registry publication pending):
+
+```bash
+git clone https://github.com/aw3703/batchin-public.git
+cd batchin-public && npm install && npm run test:ts
 ```
 
 See [README.md](README.md), package READMEs, and the [OpenAPI reference](https://api.batchin.tech/openapi.json) for request contracts. Package tests use deterministic fixtures and mocked transports and do not prove live provider or payment readiness.

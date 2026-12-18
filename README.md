@@ -41,9 +41,10 @@ Coding agents (**Claude Code**, **Cline**, **Roo Code**, **Cursor**, **OpenHands
 | `kimi-k3.1-pro` | Moonshot AI | 1M | OpenAI + Anthropic | `$0.98 / $4.90` | Long-horizon agentic coding & 3D reasoning |
 | `minimax-m4` | MiniMax | 1M | OpenAI + Anthropic | `$0.48 / $1.86` | 2.74T MoE natively multimodal orchestration |
 | `glm-5.4` | Zhipu / Z.ai | 1M | OpenAI + Anthropic | `$0.84 / $2.64` | Loop Transformer · 128K output full-stack dev |
-| `deepseek-v4-pro` | DeepSeek | 1M | OpenAI + Anthropic | `$0.28 / $0.56` | SWE-bench reasoning & tool-use workloads |
-| `deepseek-v4.1-flash` | DeepSeek | 1M | OpenAI + Anthropic | `$0.10 / $0.40` | Ultra-fast, low-cost worker & test loops |
-| `qwen3.8-max` | Alibaba Qwen | 256K | OpenAI + Anthropic | `$1.25 / $3.75` | Generalist reasoning & multilingual code |
+| `deepseek-v4-pro` | DeepSeek | 1M | OpenAI + Anthropic | `$0.196 / $0.392` | MIT · SWE-bench reasoning & tool-use workloads |
+| `deepseek-v4.1-flash` | DeepSeek | 1M | OpenAI + Anthropic | `$0.063 / $0.252` | MIT · Ultra-fast, low-cost worker & test loops |
+| `qwen3.8-max` | Alibaba Qwen | 256K | OpenAI + Anthropic | `$1.267 / $3.808` | Generalist reasoning & multilingual code |
+| `qwen3.8-flash` | Alibaba Qwen | 256K | OpenAI + Anthropic | `$0.060 / $0.240` | Apache-2.0 · Low-latency structured extraction |
 | `kling-v3` / `kling-v3-omni` | Kuaishou | Video | Multimodal API | Per-task | Production video generation |
 
 > Live catalog & full pricing: [`https://api.batchin.tech/v1/models`](https://api.batchin.tech/v1/models) · [`https://batchin.tech/en/models`](https://batchin.tech/en/models)
@@ -80,10 +81,17 @@ print(resp.choices[0].message.content)
 
 ## BatchIn-AltData Physical-World Benchmark (`v0.2-dev Preview`)
 
-> **Status**: Early-access development preview. The full v1.0 open-source benchmark harness and remote blind-epoch submission server are under active development.
+Run the **standalone, zero-dependency public sample** ([`benchmarks/altdata-sample`](benchmarks/altdata-sample)) locally in ~4 seconds—**no API key or signup required**:
 
-- **7 Procedural First-Principles Labs**: 3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants.
-- **Verified Audit Bounds**: `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive baseline · `L2-Discriminative 20.0% (3/15)` · `L3-Frontier 0.0% (0/27)` · Harbor privilege-separated dual-container isolation.
+```bash
+python3 benchmarks/altdata-sample/run_eval.py --agent reference  # 10/10 (100.0%) no-oracle solvable
+python3 benchmarks/altdata-sample/run_eval.py --agent naive      # 0/10 (0.0%) baseline floor
+# Or point at Ollama, vLLM, OpenRouter, DeepSeek, or BatchIn:
+python3 benchmarks/altdata-sample/run_eval.py --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest
+```
+
+- **Public Sample (`benchmarks/altdata-sample`)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) using independent demo seeds (`1001–1005`) with strict OOD evaluation separation, Wilson 95% CI reporting, and SHA-256 transcript digests.
+- **Full Held-Out Suite (`v0.2-dev Preview`)**: 7 procedural first-principles labs (3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants) · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive baseline · Harbor privilege-separated dual-container isolation.
 - **Live Preview & API**: [`https://batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) · [`GET https://api.batchin.tech/v1/benchmarks/altdata`](https://api.batchin.tech/v1/benchmarks/altdata)
 
 ---

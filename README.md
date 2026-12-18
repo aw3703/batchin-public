@@ -17,7 +17,7 @@
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://api.batchin.tech/openapi.json)
 [![TypeScript 7](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](package.json)
 
-[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**AltData Benchmarks (Preview)**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify) · [**中文文档**](README_CN.md)
+[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**AltData Benchmarks (Preview)**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
 
 </div>
 

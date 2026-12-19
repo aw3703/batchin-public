@@ -98,7 +98,15 @@ export const BatchInVaaSClient = VaasClient;
  * Lightweight Base L2 on-chain attestation reader (Viem v2 compatible structure)
  */
 export async function queryBaseL2Attestation(recordId, options = {}) {
-    const contract = options.contractAddress || "0x742d35Cc6634C0532925a3b844Bc454e4438f44e";
+    const contract = (options.contractAddress || "").trim();
+    if (!contract) {
+        return {
+            recordId,
+            verified: false,
+            contract: "",
+            verification: "contract_not_configured",
+        };
+    }
     const rpcUrl = options.rpcUrl || "https://sepolia.base.org";
     const fetcher = options.fetchImpl || fetch;
     try {

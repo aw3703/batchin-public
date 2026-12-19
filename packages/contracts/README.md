@@ -6,12 +6,12 @@ Public Solidity interfaces for **BatchIn VaaS (Verifiable AI as a Service)** rec
 
 ## Deployment status
 
-The addresses below are historical testnet references from the public package and are not a production availability claim. Verify the current network, bytecode, deployment owner, and API readiness before sending a transaction. The private control plane decides whether anchoring or settlement is enabled.
+Solidity interfaces in this package are provided for reference and custom deployments; no default hardcoded on-chain registry address is assumed. Always pass an explicit, verified `contractAddress` and verify the active Ed25519 signing keys via `GET https://api.batchin.tech/v1/vaas/public-key` or [batchin.tech/en/verify](https://batchin.tech/en/verify).
 
-| Network | Contract | Address | Explorer |
+| Network | Contract | Status | Verification |
 | :--- | :--- | :--- | :--- |
-| **Base Sepolia** | `BatchInVaaSRegistry` | `0x742d35Cc6634C0532925a3b844Bc454e4438f44e` | [Basescan](https://sepolia.basescan.org/address/0x742d35Cc6634C0532925a3b844Bc454e4438f44e) |
-| **Base Sepolia** | `BatchInEnterpriseTreasury` | `0xaF898246C697F63d5963959145625D3457591605` | [Basescan](https://sepolia.basescan.org/address/0xaF898246C697F63d5963959145625D3457591605) |
+| **Base L2** | `BatchInVaaSRegistry` | Configured per deployment | Pass `contractAddress` explicitly |
+| **Base L2** | `BatchInEnterpriseTreasury` | Experimental interface | Requires enterprise settlement contract |
 
 ---
 

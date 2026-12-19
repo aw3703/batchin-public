@@ -63,3 +63,11 @@ test("queryBaseL2Attestation does not call contract presence receipt verificatio
   assert.equal(result.verified, false);
   assert.equal(result.verification, "receipt_not_checked");
 });
+
+test("queryBaseL2Attestation returns contract_not_configured when no address is supplied", async () => {
+  const { queryBaseL2Attestation } = await import("../src/client.js");
+  const result = await queryBaseL2Attestation("rec_test");
+  assert.equal(result.verified, false);
+  assert.equal(result.contract, "");
+  assert.equal(result.verification, "contract_not_configured");
+});

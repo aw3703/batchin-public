@@ -136,8 +136,21 @@ export async function queryBaseL2Attestation(
     rpcUrl?: string;
     fetchImpl?: typeof fetch;
   } = {}
-): Promise<{ recordId: string; verified: boolean; contract: string; verification: "receipt_not_checked" | "rpc_unavailable" }> {
-  const contract = options.contractAddress || "0x742d35Cc6634C0532925a3b844Bc454e4438f44e";
+): Promise<{
+  recordId: string;
+  verified: boolean;
+  contract: string;
+  verification: "receipt_not_checked" | "rpc_unavailable" | "contract_not_configured";
+}> {
+  const contract = (options.contractAddress || "").trim();
+  if (!contract) {
+    return {
+      recordId,
+      verified: false,
+      contract: "",
+      verification: "contract_not_configured",
+    };
+  }
   const rpcUrl = options.rpcUrl || "https://sepolia.base.org";
   const fetcher = options.fetchImpl || fetch;
 

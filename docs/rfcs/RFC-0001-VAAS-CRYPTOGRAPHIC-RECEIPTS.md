@@ -5,8 +5,8 @@
 - **Authors**: BatchIn Architecture Working Group (`architect@batchin.tech`)
 - **Status**: Implemented / Standard
 - **Created**: 2026-03-15
-- **Updated**: 2026-10-03
-- **Smart Contract Target**: Base Sepolia L2 (`0x742d35Cc6634C0532925a3b844Bc454e4438f44e`)
+- **Updated**: 2026-12-19
+- **Smart Contract Target**: Base L2 (configured explicitly per deployment; Ed25519 verification keys published at `https://api.batchin.tech/v1/vaas/public-key`)
 
 ---
 

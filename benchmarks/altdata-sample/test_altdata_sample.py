@@ -26,6 +26,8 @@ from run_eval import (  # noqa: E402
     _extract_json_object,
     compute_episode_diagnostics,
     compute_multi_trial_reliability,
+    run_llm_episode,
+    run_restricted_python,
     wilson_ci,
 )
 
@@ -193,3 +195,77 @@ def test_openenv_verifiers_and_inspect_adapters() -> None:
     assert len(samples) == 2
     assert samples[0]["id"] == "compositional-ode-public-1001"
     assert samples[0]["metadata"]["seed"] == 1001
+
+
+def test_restricted_python_sandbox_allows_math_and_blocks_escapes() -> None:
+    # Allowed math / statistics / json computation works cleanly.
+    res = run_restricted_python(
+        "import math, statistics, json\n"
+        "vals = [math.exp(-0.5 * i) for i in range(4)]\n"
+        "print(json.dumps({'mean': round(statistics.mean(vals), 5)}))\n"
+    )
+    assert res["ok"] is True, res
+    assert json.loads(res["stdout"])["mean"] == round(sum(pow(2.718281828459045, -0.5 * i) for i in range(4)) / 4, 5)
+
+    # Disallowed imports, builtins, and dunder sandbox escapes are blocked.
+    for bad in [
+        "import os\nprint(os.environ)",
+        "from subprocess import run\nrun(['echo', 'hi'])",
+        "open('/etc/passwd').read()",
+        "eval('1+1')",
+        "print(().__class__.__bases__[0].__subclasses__())",
+        "__import__('os').listdir('.')",
+    ]:
+        blocked = run_restricted_python(bad)
+        assert blocked["ok"] is False, f"Expected blocked for: {bad!r} -> {blocked}"
+
+    # Infinite loop hits wall timeout cleanly.
+    timed = run_restricted_python("while True:\n    pass\n", timeout=0.4)
+    assert timed["ok"] is False and "timeout" in timed["error"].lower()
+
+    # Excessive output is truncated cleanly.
+    big = run_restricted_python("print('a' * 10000)")
+    assert big["ok"] is True and "truncated" in big["stdout"]
+
+
+def test_with_python_episode_loop_does_not_burn_lab_budget(monkeypatch) -> None:
+    import argparse
+    import run_eval
+
+    replies = iter([
+        '{"action": "launch", "x0": 0.8, "v0": 0.0}',
+        '{"action": "python", "code": "import math\\nprint(round(math.sqrt(9.0), 1))"}',
+        '{"action": "submit", "family": "duffing_cubic", "ood_predictions": [{"x": 0.0, "v": 0.0}, {"x": 0.0, "v": 0.0}, {"x": 0.0, "v": 0.0}]}',
+    ])
+
+    def fake_openai(messages, **kwargs):
+        return next(replies), {"usage": {"prompt_tokens": 10, "completion_tokens": 5}, "finish_reason": "stop"}
+
+    monkeypatch.setattr(run_eval, "_call_openai", fake_openai)
+
+    env = NonlinearOscillatorOodEnv(1001)
+    args = argparse.Namespace(
+        agent="openai",
+        model="mock",
+        base_url="http://localhost:0/v1",
+        api_key="",
+        temperature=0.0,
+        max_tokens=1024,
+        no_stream=True,
+        zdr=False,
+        timeout=10,
+        with_python=True,
+        max_python_calls=3,
+        python_timeout=3.0,
+    )
+    sub, transcript = run_llm_episode(env, args)
+    assert sub["action"] == "submit"
+    assert len(env.history) == 1  # Python call did not consume lab launches
+    py_turn = transcript[1]
+    assert py_turn["observation"]["tool"] == "python"
+    assert py_turn["observation"]["ok"] is True
+    assert py_turn["observation"]["stdout"].strip() == "3.0"
+    assert py_turn["observation"]["python_calls_remaining"] == 2
+    diag = compute_episode_diagnostics(env.grade(sub), transcript, is_llm=True, elapsed_ms=10.0)
+    assert diag["python_calls"] == 1
+

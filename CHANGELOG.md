@@ -2,6 +2,10 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
+## Unreleased
+
+- Add optional zero-dependency restricted Python/math scratchpad mode (`--with-python`, `--max-python-calls`, `--python-timeout`) to `benchmarks/altdata-sample/run_eval.py`: executes model code in an isolated `python3 -I` subprocess with empty temp cwd, stripped env, AST import/dunder validation, safe stdlib math allowlist, and output/timeout caps without consuming lab experiment budget.
+
 ## 1.2.2 (2026-12-19)
 
 - Populate `benchmarks/altdata-sample/LEADERBOARD.md` and `README.md` with verified live Dec 2026 frontier baselines (`kimi-k3.1-pro` 4/10, `gpt-6.2-sol` 2/10, `glm-5.4` 2/10, `deepseek-v4.1-flash` 1/10 with `0.763` CSTR dense reward) and `Transcript SHA-256` digests.

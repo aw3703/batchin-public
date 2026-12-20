@@ -20,6 +20,9 @@ import json
 import math
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -56,6 +59,223 @@ SYSTEM_PROMPT = (
     "in the lab brief. Use your experimental budget to infer the hidden physical parameters "
     "first, then issue action='submit' with your final predictions."
 )
+
+PYTHON_TOOL_PROMPT_SUFFIX = (
+    "\n\nOptional local math/Python scratchpad enabled (stdlib math/statistics/json/random/"
+    "itertools/functools/collections/decimal/fractions only; no filesystem or network access; "
+    "up to {max_calls} calls per episode; does NOT consume your lab action budget). "
+    'To run a calculation or parameter fit, emit: {{"action": "python", "code": "import math\\nprint(1+1)"}}. '
+    "Use print() to see results."
+)
+
+_MAX_PYTHON_CODE_CHARS = 32768
+_MAX_PYTHON_OUTPUT_CHARS = 4096
+
+_PYTHON_SANDBOX_DRIVER = r"""
+import ast
+import io
+import json
+import sys
+from contextlib import redirect_stdout, redirect_stderr
+
+try:
+    import resource
+    resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+except Exception:
+    pass
+
+ALLOWED_MODULES = {
+    "math",
+    "cmath",
+    "statistics",
+    "fractions",
+    "decimal",
+    "itertools",
+    "functools",
+    "collections",
+    "json",
+    "random",
+    "bisect",
+    "heapq",
+    "operator",
+}
+
+def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+    if level != 0:
+        raise ImportError("Relative imports are not allowed")
+    root = str(name).split(".")[0]
+    if root not in ALLOWED_MODULES:
+        raise ImportError(f"Module '{name}' is not allowed in the math sandbox")
+    return __import__(name, globals, locals, fromlist, 0)
+
+SAFE_BUILTINS = {
+    "__import__": _safe_import,
+    "abs": abs,
+    "all": all,
+    "any": any,
+    "bin": bin,
+    "bool": bool,
+    "callable": callable,
+    "chr": chr,
+    "complex": complex,
+    "dict": dict,
+    "divmod": divmod,
+    "enumerate": enumerate,
+    "filter": filter,
+    "float": float,
+    "format": format,
+    "frozenset": frozenset,
+    "hex": hex,
+    "int": int,
+    "isinstance": isinstance,
+    "issubclass": issubclass,
+    "iter": iter,
+    "len": len,
+    "list": list,
+    "map": map,
+    "max": max,
+    "min": min,
+    "next": next,
+    "oct": oct,
+    "ord": ord,
+    "pow": pow,
+    "print": print,
+    "range": range,
+    "repr": repr,
+    "reversed": reversed,
+    "round": round,
+    "set": set,
+    "slice": slice,
+    "sorted": sorted,
+    "str": str,
+    "sum": sum,
+    "tuple": tuple,
+    "type": type,
+    "zip": zip,
+    "Exception": Exception,
+    "ValueError": ValueError,
+    "TypeError": TypeError,
+    "ZeroDivisionError": ZeroDivisionError,
+    "KeyError": KeyError,
+    "IndexError": IndexError,
+    "RuntimeError": RuntimeError,
+}
+
+def _validate_ast(source: str) -> None:
+    tree = ast.parse(source, mode="exec")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root not in ALLOWED_MODULES:
+                    raise ImportError(f"Import '{alias.name}' is not allowed")
+        elif isinstance(node, ast.ImportFrom):
+            if node.level != 0 or not node.module:
+                raise ImportError("Relative imports are not allowed")
+            root = node.module.split(".")[0]
+            if root not in ALLOWED_MODULES:
+                raise ImportError(f"Import from '{node.module}' is not allowed")
+        elif isinstance(node, ast.Attribute):
+            if node.attr.startswith("__"):
+                raise ValueError(f"Access to dunder attribute '{node.attr}' is not allowed")
+        elif isinstance(node, ast.Name):
+            if node.id.startswith("__"):
+                raise ValueError(f"Access to dunder name '{node.id}' is not allowed")
+
+source = sys.stdin.read()
+out_buf = io.StringIO()
+err_buf = io.StringIO()
+ok = True
+error_msg = ""
+
+try:
+    _validate_ast(source)
+    compiled = compile(source, "<altdata-python>", "exec")
+    ns = {"__builtins__": SAFE_BUILTINS}
+    with redirect_stdout(out_buf), redirect_stderr(err_buf):
+        exec(compiled, ns, ns)
+except Exception as exc:
+    ok = False
+    error_msg = f"{type(exc).__name__}: {exc}"
+
+sys.stdout.write(json.dumps({
+    "ok": ok,
+    "stdout": out_buf.getvalue(),
+    "stderr": err_buf.getvalue(),
+    "error": error_msg,
+}))
+"""
+
+
+def _truncate_text(text: str, limit: int = _MAX_PYTHON_OUTPUT_CHARS) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"\n... [truncated {len(text) - limit} chars]"
+
+
+def run_restricted_python(code: str, *, timeout: float = 5.0) -> dict[str, Any]:
+    """Run model-provided math/fitting code in an isolated stdlib-only subprocess.
+
+    Best-effort local sandbox (isolated `python3 -I`, empty temp working dir,
+    stripped env vars, AST dunder/import blocklist, restricted builtins, and wall
+    timeout). Not a kernel/VM isolation boundary.
+    """
+    if not isinstance(code, str) or not code.strip():
+        return {"ok": False, "stdout": "", "stderr": "", "error": "code must be a non-empty string"}
+    if len(code) > _MAX_PYTHON_CODE_CHARS:
+        return {
+            "ok": False,
+            "stdout": "",
+            "stderr": "",
+            "error": f"code exceeds {_MAX_PYTHON_CODE_CHARS} character limit",
+        }
+
+    with tempfile.TemporaryDirectory(prefix="altdata-py-") as tmpdir:
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-I", "-c", _PYTHON_SANDBOX_DRIVER],
+                input=code,
+                capture_output=True,
+                text=True,
+                cwd=tmpdir,
+                env={"PATH": "", "PYTHONIOENCODING": "utf-8"},
+                timeout=max(0.2, float(timeout)),
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "ok": False,
+                "stdout": "",
+                "stderr": "",
+                "error": f"timeout: exceeded {timeout:.1f}s execution limit",
+            }
+        except Exception as exc:
+            return {"ok": False, "stdout": "", "stderr": "", "error": f"sandbox_error: {exc}"}
+
+    raw_out = (proc.stdout or "").strip()
+    if not raw_out:
+        return {
+            "ok": False,
+            "stdout": "",
+            "stderr": _truncate_text(proc.stderr or ""),
+            "error": f"process exited with code {proc.returncode}",
+        }
+    try:
+        parsed = json.loads(raw_out)
+    except json.JSONDecodeError:
+        return {
+            "ok": False,
+            "stdout": _truncate_text(raw_out),
+            "stderr": _truncate_text(proc.stderr or ""),
+            "error": f"sandbox_output_parse_error (exit {proc.returncode})",
+        }
+
+    return {
+        "ok": bool(parsed.get("ok")),
+        "stdout": _truncate_text(str(parsed.get("stdout", ""))),
+        "stderr": _truncate_text(str(parsed.get("stderr", ""))),
+        "error": _truncate_text(str(parsed.get("error", ""))) if parsed.get("error") else "",
+    }
 
 _THINK_BLOCK_RE = re.compile(
     r"<(?:think|thought|reasoning)\b[^>]*>[\s\S]*?</(?:think|thought|reasoning)>",
@@ -264,6 +484,7 @@ def _call_anthropic(
     max_tokens: int,
     zdr: bool,
     timeout: int,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> tuple[str, dict[str, Any]]:
     url = base_url.rstrip("/")
     if not url.endswith("/v1/messages"):
@@ -271,7 +492,7 @@ def _call_anthropic(
     body = json.dumps(
         {
             "model": model,
-            "system": SYSTEM_PROMPT,
+            "system": system_prompt,
             "max_tokens": max_tokens if max_tokens > 0 else 16384,
             "temperature": temperature,
             "messages": messages,
@@ -299,14 +520,24 @@ def _call_anthropic(
 
 
 def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    with_python = bool(getattr(args, "with_python", False))
+    max_python_calls = int(getattr(args, "max_python_calls", 8)) if with_python else 0
+    python_timeout = float(getattr(args, "python_timeout", 5.0))
+    system_prompt = (
+        SYSTEM_PROMPT + PYTHON_TOOL_PROMPT_SUFFIX.format(max_calls=max_python_calls)
+        if with_python
+        else SYSTEM_PROMPT
+    )
+
     brief_text = json.dumps(env.brief(), indent=2)
     convo: list[dict[str, str]] = []
     if args.agent == "openai":
-        convo.append({"role": "system", "content": SYSTEM_PROMPT})
+        convo.append({"role": "system", "content": system_prompt})
     convo.append({"role": "user", "content": f"Lab Brief:\n{brief_text}"})
 
     transcript: list[dict[str, Any]] = []
-    max_turns = env.max_actions + 3
+    python_calls_used = 0
+    max_turns = env.max_actions + 3 + max_python_calls
     for turn in range(1, max_turns + 1):
         try:
             if args.agent == "openai":
@@ -317,7 +548,7 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
                     api_key=args.api_key,
                     temperature=args.temperature,
                     max_tokens=args.max_tokens,
-                    stream=not args.no_stream,
+                    stream=not getattr(args, "no_stream", False),
                     zdr=args.zdr,
                     timeout=args.timeout,
                 )
@@ -331,6 +562,7 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
                     max_tokens=args.max_tokens,
                     zdr=args.zdr,
                     timeout=args.timeout,
+                    system_prompt=system_prompt,
                 )
         except Exception as exc:
             transcript.append({"turn": turn, "error": f"api_error: {exc}"})
@@ -354,9 +586,34 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
             convo.append({"role": "user", "content": json.dumps(err)})
             continue
 
-        if action.get("action") == "submit":
+        kind = str(action.get("action", "")).lower()
+        if kind == "submit":
             transcript.append({"turn": turn, "action": action, "meta": meta})
             return action, transcript
+
+        if kind == "python":
+            if not with_python:
+                obs: dict[str, Any] = {
+                    "error": "python_tool_disabled",
+                    "message": "Python scratchpad is not enabled in this run. Use only actions listed in action_schema.",
+                }
+            elif python_calls_used >= max_python_calls:
+                obs = {
+                    "error": "python_budget_exhausted",
+                    "python_calls_remaining": 0,
+                    "message": "No python scratchpad calls remaining; issue a lab action or submit.",
+                }
+            else:
+                python_calls_used += 1
+                res = run_restricted_python(action.get("code", ""), timeout=python_timeout)
+                obs = {
+                    "tool": "python",
+                    **res,
+                    "python_calls_remaining": max_python_calls - python_calls_used,
+                }
+            transcript.append({"turn": turn, "action": action, "observation": obs, "meta": meta})
+            convo.append({"role": "user", "content": json.dumps(obs)})
+            continue
 
         obs = env.act(action)
         transcript.append({"turn": turn, "action": action, "observation": obs, "meta": meta})
@@ -375,6 +632,7 @@ def compute_episode_diagnostics(
     json_total = 0
     json_invalid = 0
     truncated_turns = 0
+    python_calls = 0
     oob_violations = 0
     prompt_tokens = 0
     completion_tokens = 0
@@ -391,6 +649,8 @@ def compute_episode_diagnostics(
                 json_invalid += 1
             if obs.get("error") == "output_truncated":
                 truncated_turns += 1
+            if obs.get("tool") == "python":
+                python_calls += 1
             if obs.get("tripped") is True:
                 tripped = True
         if is_llm and ("action" in entry or "raw_reply" in entry):
@@ -407,6 +667,7 @@ def compute_episode_diagnostics(
         "json_total": json_total,
         "json_invalid": json_invalid,
         "truncated_turns": truncated_turns,
+        "python_calls": python_calls,
         "oob_violations": oob_violations,
         "tripped": tripped,
         "prompt_tokens": prompt_tokens,
@@ -509,6 +770,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--max-tokens", type=int, default=16384, help="Max completion tokens per turn (0 omits field on OpenAI APIs)")
     parser.add_argument("--no-stream", action="store_true", help="Disable SSE streaming on OpenAI-compatible endpoints")
+    parser.add_argument(
+        "--with-python",
+        action="store_true",
+        help="Enable optional isolated stdlib math/Python scratchpad tool (action='python', no fs/network)",
+    )
+    parser.add_argument("--max-python-calls", type=int, default=8, help="Max python scratchpad calls per episode when --with-python is set")
+    parser.add_argument("--python-timeout", type=float, default=5.0, help="Per-call timeout in seconds for --with-python")
     parser.add_argument("--concurrency", type=int, default=1, help="Parallel episode workers (deterministic output order preserved)")
     parser.add_argument("--zdr", action="store_true", help="Send x-batchin-zdr: true header")
     parser.add_argument("--timeout", type=int, default=120)
@@ -520,6 +788,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--trials must be >= 1")
     if args.concurrency < 1:
         parser.error("--concurrency must be >= 1")
+    if args.max_python_calls < 0:
+        parser.error("--max-python-calls must be >= 0")
+    if args.python_timeout <= 0:
+        parser.error("--python-timeout must be > 0")
 
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     labs = ["cstr", "ode"] if args.lab == "all" else [args.lab]
@@ -561,6 +833,8 @@ def main(argv: list[str] | None = None) -> int:
         }
         if args.trials > 1:
             canonical["trial"] = trial
+        if args.with_python:
+            canonical["with_python"] = True
 
         rec = {**canonical, "trial": trial, "diagnostics": diag}
         status = "PASS" if grade["passed"] else "FAIL"
@@ -652,6 +926,7 @@ def main(argv: list[str] | None = None) -> int:
         summary_payload = {
             "agent": args.agent,
             "model": args.model if is_llm else args.agent,
+            "with_python": args.with_python,
             "seeds": seeds,
             "trials": args.trials,
             "overall": overall,

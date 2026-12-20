@@ -46,6 +46,17 @@ uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks
   --lab cstr \
   --seeds 1001,1002
 
+# Optional restricted local Python/math scratchpad (--with-python):
+# Runs model code in an isolated `python3 -I` subprocess (stdlib math/statistics/json only,
+# empty temp dir, stripped env vars, AST import/dunder guard, 5s timeout, no fs/network).
+# Note: best-effort local sandbox for evaluation, not a VM/kernel boundary.
+uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
+  altdata-eval \
+  --agent openai \
+  --base-url http://localhost:11434/v1 \
+  --model qwen3.8:latest \
+  --with-python --max-python-calls 8 --lab ode --seeds 1001,1002
+
 # Hosted OpenAI-compatible API
 python3 benchmarks/altdata-sample/run_eval.py \
   --agent openai \
@@ -94,7 +105,7 @@ task = altdata_inspect_task(lab="all")
 ## Known Limitations
 
 1. **Small public sample (`n = 10`)**: Two labs × five seeds is meant for sanity checks, harness debugging, and local quantization comparisons. Confidence intervals on `n = 10` are wide; do not treat small-sample differences as statistically significant model rankings.
-2. **Pure-text harness constraint**: `run_eval.py` gives the model only JSON lab calls and no Python interpreter. On `compositional-ode-public`, that mostly tests mental math and token-budget discipline rather than what a tool-augmented agent can do. Plugging in a sandboxed Python solver is expected to raise scores considerably.
+2. **Pure-text vs. tool-augmented mode**: By default `run_eval.py` gives the model only JSON lab calls and no Python interpreter (which is how the `n = 10` pilot runs in `LEADERBOARD.md` were measured). You can pass `--with-python` to enable an isolated stdlib math/Python scratchpad (`action="python"`, separate from the lab budget) for direct comparison.
 3. **Synthetic physics scope**: These are clean, short-horizon (6–8 step) procedural simulators. They resist memorization and verify deterministically, but they do not measure messy repository editing, long-horizon web workflows, or real experimental data.
 4. **No RL training proof yet**: `dense_reward` and `grpo_group_stats()` have been unit-tested for non-zero variance, but we have not yet run end-to-end GRPO fine-tuning to measure before/after OOD transfer on held-out seeds.
 5. **Public vs. private split**: Demo seeds `1001–1005` in this folder are independent from our private 7-family Harbor dual-container suite (`BatchIn-AltData v0.2-dev`, kept private to avoid corpus contamination; details at [batchin.tech/en/benchmarks](https://batchin.tech/en/benchmarks)).

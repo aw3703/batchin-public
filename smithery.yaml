@@ -1,0 +1,30 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - batchinApiKey
+    properties:
+      batchinApiKey:
+        type: string
+        description: "BatchIn API Key for open-source frontier model inference, batch jobs, and Ed25519 VaaS receipts"
+      batchinApiBaseUrl:
+        type: string
+        default: "https://api.batchin.tech"
+        description: "Base URL for the BatchIn Inference API"
+  commandFunction: |-
+    (config) => ({
+      command: "python3",
+      args: [
+        "-m",
+        "batchin_mcp.server"
+      ],
+      env: {
+        PYTHONPATH: "packages/mcp-server/src",
+        BATCHIN_API_KEY: config.batchinApiKey,
+        BATCHIN_API_BASE_URL: config.batchinApiBaseUrl || "https://api.batchin.tech"
+      }
+    })
+  exampleConfig:
+    batchinApiKey: "sk-batchin-live-example-token"
+    batchinApiBaseUrl: "https://api.batchin.tech"

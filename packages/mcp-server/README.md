@@ -86,6 +86,14 @@ Configure in `.cursor/mcp.json`:
 
 ---
 
+## Glama MCP Server Listing & Inspector
+
+Browse BatchIn MCP Server's tools, check its quality score, or test the server online with [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP server directory](https://glama.ai/mcp/servers/aw3703/batchin-public):
+
+[![BatchIn MCP server](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
+
+---
+
 ## Compliance & Dedicated Capacity
 
 BatchIn MCP server queries software endpoints, token metrics, and `Dedicated Capacity` allocations. It does not interface with or reference physical compute hardware. All models align with current international safety and export regulations.

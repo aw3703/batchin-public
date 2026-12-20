@@ -68,6 +68,13 @@ python3 benchmarks/altdata-sample/run_eval.py \
 
 Each run prints a Markdown summary table with Wilson 95% confidence intervals and a deterministic `Transcript SHA-256` digest so results can be verified and compared across runs.
 
+## Community Leaderboard & Submissions
+
+Compare verified model, quantization (`FP16` / `FP8` / `Q4`), and agent-harness scores in [`LEADERBOARD.md`](LEADERBOARD.md):
+
+- **Submit via PR**: Fork `aw3703/batchin-public` and add your row + `Transcript SHA-256` to [`LEADERBOARD.md`](LEADERBOARD.md).
+- **1-Click Issue Submission**: Open a [Benchmark Result Submission](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml) (no fork required).
+
 ## Forking & Extending (RLVR / GRPO Ready)
 
 - **Gymnasium / `verifiers`-style RLVR loop**: Import `AltDataSampleRLVREnv` and `grpo_group_stats` from `envs.py` for zero-dependency `reset()` / `step()` rollouts exposing both canonical binary `reward` (`0.0 | 1.0`) and smooth `info["dense_reward"]` (`[0.0, 0.95]` partial credit, `1.0` only on pass) to avoid zero-variance GRPO group collapse.

@@ -2,17 +2,15 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
-## Unreleased
+## 1.2.0 (2026-12-19)
 
-- Add `benchmarks/altdata-sample`: standalone, zero-dependency (Python stdlib) interactive physics & control evaluation runner (`cstr-kinetics-public`, `compositional-ode-public`) with independent public demo seeds (`1001–1005`), no-oracle reference solver (`10/10`), naive baseline (`0/10`), OpenAI & Anthropic adapters, Wilson 95% CI reporting, and SHA-256 transcript digests.
-- Align README USD PAYG table with live `/v1/models` pricing (`deepseek-v4-pro`, `deepseek-v4.1-flash`, `qwen3.8-max`, `qwen3.8-flash`).
-- Reframe BatchIn documentation and agent configs around open-source frontier models (Kimi K3.1 Pro, MiniMax-M4, GLM-5.4, DeepSeek-V4, Qwen3.8) with closed-weight compatibility routing.
-- Add BatchIn-AltData physical-world benchmark preview (`v0.2-dev`) links and API reference.
-- Standardize repository documentation to English-only (removed `README_CN.md`).
-- Make SDK, CLI, MCP, and VaaS examples reflect live catalog and evidence requirements.
-- Add CLI `quote` and `trace` commands and an explicit endpoint override.
-- Gate optional model fallback and keep unsupported models out of MCP discovery.
-- Keep VaaS verification truthful when a chain RPC cannot verify a receipt.
+- Add `benchmarks/altdata-sample`: standalone, zero-dependency (Python stdlib) interactive physics & control RLVR evaluation runner (`cstr-kinetics-public`, `compositional-ode-public`) with independent public demo seeds (`1001–1005`), no-oracle reference solver (`10/10`), naive baseline (`0/10`), OpenAI & Anthropic adapters, Wilson 95% CI reporting, and deterministic `Transcript SHA-256` digests.
+- Add `AltDataSampleRLVREnv`, smooth `dense_reward` partial credit, and `grpo_group_stats()` to `benchmarks/altdata-sample/envs.py` for Gymnasium / `verifiers`-style GRPO rollouts without zero-variance collapse.
+- Add community [`benchmarks/altdata-sample/LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md), 1-click `.github/ISSUE_TEMPLATE/benchmark-result.yml` submission form, and academic [`CITATION.cff`](CITATION.cff) metadata.
+- Upgrade `packages/mcp-server` with strict JSON Schema `inputSchema` and `outputSchema` across all 9 tools (Glama TDQS **A — 4.6/5**, Discovery Score **92%**).
+- Harden CI, SBOM, and Release workflows (`run_eval.py --agent reference`, `contents: write` for SPDX SBOM attachment, removed retired `minimax-m3`, merged Dependabot updates).
+- Align README USD PAYG table with live `/v1/models` pricing (`deepseek-v4-pro`, `deepseek-v4.1-flash`, `qwen3.8-max`, `qwen3.8-flash`) and standardize documentation to English-only.
+- Add CLI `quote` and `trace` commands, explicit endpoint override, optional fallback gating, and truthful VaaS offline/RPC receipt verification.
 
 ## 1.0.0
 

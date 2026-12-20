@@ -94,7 +94,8 @@ python3 benchmarks/altdata-sample/run_eval.py --agent naive      # 0/10 (0.0%) b
 python3 benchmarks/altdata-sample/run_eval.py --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest
 ```
 
-- **Public Sample (`benchmarks/altdata-sample`)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) using independent demo seeds (`1001–1005`) with strict OOD evaluation separation, Wilson 95% CI reporting, and SHA-256 transcript digests.
+- **Public Sample (`benchmarks/altdata-sample`)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) using independent demo seeds (`1001–1005`) with strict OOD evaluation separation, Wilson 95% CI reporting, SHA-256 transcript digests, and a Gymnasium / `verifiers`-style `AltDataSampleRLVREnv` exposing both canonical binary rewards and smooth `dense_reward` (`grpo_group_stats()`) to prevent GRPO zero-variance collapse.
+- **Community Leaderboard**: Compare open-weight checkpoints, local quantizations (`FP16` / `FP8` / `Q4`), and custom agent harnesses in [`benchmarks/altdata-sample/LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md) or via the 1-click [Benchmark Result Issue Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).
 - **Full Held-Out Suite (`v0.2-dev Preview`)**: 7 procedural first-principles labs (3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants) · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive baseline · Harbor privilege-separated dual-container isolation.
 - **Live Preview & API**: [`https://batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) · [`GET https://api.batchin.tech/v1/benchmarks/altdata`](https://api.batchin.tech/v1/benchmarks/altdata)
 
@@ -111,6 +112,10 @@ python3 benchmarks/altdata-sample/run_eval.py --agent openai --base-url http://l
 | CLI | [`packages/cli-ts`](packages/cli-ts) | Command-line diagnostics & receipt verification |
 | VaaS SDK (TS / Py) | [`packages/vaas-sdk-ts`](packages/vaas-sdk-ts), [`packages/vaas-sdk-python`](packages/vaas-sdk-python) | Offline Ed25519 VaaS receipt verifier |
 | Contracts | [`packages/contracts`](packages/contracts) | Shared JSON schemas & API contracts |
+
+## Citation
+
+If you use **BatchIn-AltData**, our VaaS receipt verification packages, or the MCP server in research or evaluation pipelines, use GitHub's **"Cite this repository"** button (powered by [`CITATION.cff`](CITATION.cff)).
 
 ## License
 

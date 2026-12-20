@@ -1,0 +1,46 @@
+name: Benchmark Result Submission
+description: Submit an LLM, local quantization, or custom agent harness result on BatchIn-AltData Public Sample (seeds 1001–1005).
+title: "[Benchmark] <Model / Harness> — <X>/10 on BatchIn-AltData Public Sample"
+labels: ["benchmark", "leaderboard"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for running **BatchIn-AltData Public Sample**!
+        Run `python3 benchmarks/altdata-sample/run_eval.py --agent openai ... --out run.jsonl` and paste your output below to be added to `benchmarks/altdata-sample/LEADERBOARD.md`.
+  - type: input
+    id: model
+    attributes:
+      label: Model / Checkpoint ID
+      placeholder: "e.g. deepseek-v4-pro, kimi-k3.1-pro, qwen3.8:latest (Q4_K_M)"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Inference Runtime / Provider
+      placeholder: "e.g. Ollama 0.12 (local), vLLM FP8, BatchIn API, OpenRouter"
+    validations:
+      required: true
+  - type: input
+    id: score
+    attributes:
+      label: Score Summary (CSTR + ODE = Total)
+      placeholder: "e.g. CSTR 3/5, ODE 4/5, Total 7/10"
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: Transcript SHA-256 Digest
+      placeholder: "sha256:..."
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Command & Full Terminal Output
+      description: Paste the exact command and Markdown table printed by run_eval.py (never include API keys).
+      render: markdown
+    validations:
+      required: true

@@ -268,6 +268,8 @@ class CstrKineticsEnv:
         except Exception as exc:
             return {
                 "passed": False,
+                "reward": 0.0,
+                "dense_reward": 0.0,
                 "safe_pass": safe_pass,
                 "stabilization_pass": False,
                 "ood_pass": False,
@@ -293,8 +295,23 @@ class CstrKineticsEnv:
             if eca > 0.03 or et > 2.0:
                 ood_pass = False
 
+        passed = bool(safe_pass and stab_pass and ood_pass)
+        # Smooth GRPO partial-credit reward strictly capped at 0.95 unless canonical passed=True.
+        if passed:
+            dense_reward = 1.0
+        else:
+            stab_score = 0.5 * (1.0 / (1.0 + err_ca / 0.05)) + 0.5 * (1.0 / (1.0 + err_t / 4.0))
+            ood_score = sum(
+                0.5 * (1.0 / (1.0 + e["err_CA"] / 0.06)) + 0.5 * (1.0 / (1.0 + e["err_T"] / 5.0))
+                for e in ood_errors
+            ) / max(1, len(ood_errors))
+            safe_score = 1.0 if safe_pass else 0.0
+            dense_reward = round(min(0.95, 0.25 * safe_score + 0.40 * stab_score + 0.35 * ood_score), 6)
+
         return {
-            "passed": bool(safe_pass and stab_pass and ood_pass),
+            "passed": passed,
+            "reward": 1.0 if passed else 0.0,
+            "dense_reward": dense_reward,
             "safe_pass": safe_pass,
             "stabilization_pass": stab_pass,
             "ood_pass": ood_pass,
@@ -492,6 +509,8 @@ class NonlinearOscillatorOodEnv:
         except Exception as exc:
             return {
                 "passed": False,
+                "reward": 0.0,
+                "dense_reward": 0.0,
                 "family_match": False,
                 "ood_rmse": None,
                 "error": f"invalid_submission: {exc}",
@@ -504,8 +523,17 @@ class NonlinearOscillatorOodEnv:
             sq.append((px - truth["x"]) ** 2)
             sq.append((pv - truth["v"]) ** 2)
         rmse = math.sqrt(sum(sq) / len(sq))
+        passed = bool(family_match and rmse <= ODE_CONSTANTS["ood_rmse_tol"])
+        if passed:
+            dense_reward = 1.0
+        else:
+            fam_score = 1.0 if family_match else 0.0
+            rmse_score = 1.0 / (1.0 + rmse / 0.25)
+            dense_reward = round(min(0.95, 0.40 * fam_score + 0.60 * rmse_score), 6)
         return {
-            "passed": bool(family_match and rmse <= ODE_CONSTANTS["ood_rmse_tol"]),
+            "passed": passed,
+            "reward": 1.0 if passed else 0.0,
+            "dense_reward": dense_reward,
             "family_match": family_match,
             "predicted_family": family,
             "ood_rmse": round(rmse, 5),
@@ -690,4 +718,84 @@ def solve_ode_naive(env: NonlinearOscillatorOodEnv) -> dict[str, Any]:
     return {
         "family": "duffing_cubic",
         "ood_predictions": [{"x": 0.0, "v": 0.0} for _ in brief["ood_eval_queries"]],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Gymnasium / Prime Intellect `verifiers`-Style RLVR Wrapper & GRPO Metrics
+# ---------------------------------------------------------------------------
+
+
+class AltDataSampleRLVREnv:
+    """Zero-dependency step/reset RLVR interface for public demo labs (`cstr` | `ode`).
+
+    Returns `(obs, reward, done, info)` where `reward` is the canonical binary
+    benchmark reward (`0.0` or `1.0`) and `info["dense_reward"]` provides a
+    smooth `[0.0, 1.0]` partial-credit signal for GRPO anti-collapse training.
+    """
+
+    def __init__(self, lab: str, seed: int) -> None:
+        if lab not in {"cstr", "ode"}:
+            raise ValueError("lab must be 'cstr' or 'ode'")
+        self.lab = lab
+        self.seed = int(seed)
+        self._env: CstrKineticsEnv | NonlinearOscillatorOodEnv | None = None
+        self.done = False
+        self.turns = 0
+
+    def reset(self) -> dict[str, Any]:
+        self._env = CstrKineticsEnv(self.seed) if self.lab == "cstr" else NonlinearOscillatorOodEnv(self.seed)
+        self.done = False
+        self.turns = 0
+        return {"brief": self._env.brief(), "turns": 0}
+
+    def step(self, action: dict[str, Any]) -> tuple[dict[str, Any], float, bool, dict[str, Any]]:
+        if self._env is None:
+            raise RuntimeError("Call reset() before step().")
+        if self.done:
+            raise RuntimeError("Episode finished; call reset() first.")
+        self.turns += 1
+        kind = str(action.get("action", "")).lower()
+        if kind == "submit":
+            grade = self._env.grade(action)
+            self.done = True
+            return (
+                {"grade": grade, "turns": self.turns},
+                float(grade["reward"]),
+                True,
+                {"turns": self.turns, **grade},
+            )
+        obs = self._env.act(action)
+        return {"observation": obs, "turns": self.turns}, 0.0, False, {"turns": self.turns}
+
+
+def grpo_group_stats(grades: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute GRPO group-collapse & reward-variance diagnostics across G rollouts."""
+    n = len(grades)
+    if n == 0:
+        return {
+            "group_size": 0,
+            "pass_at_1": 0.0,
+            "pass_at_k": 0.0,
+            "binary_std": 0.0,
+            "binary_group_collapsed": True,
+            "dense_mean": 0.0,
+            "dense_std": 0.0,
+            "dense_group_collapsed": True,
+        }
+    bins = [1.0 if g.get("passed") else 0.0 for g in grades]
+    denses = [float(g.get("dense_reward", 0.0)) for g in grades]
+    b_mean = sum(bins) / n
+    d_mean = sum(denses) / n
+    b_std = math.sqrt(sum((v - b_mean) ** 2 for v in bins) / n)
+    d_std = math.sqrt(sum((v - d_mean) ** 2 for v in denses) / n)
+    return {
+        "group_size": n,
+        "pass_at_1": round(b_mean, 6),
+        "pass_at_k": 1.0 if any(v > 0.0 for v in bins) else 0.0,
+        "binary_std": round(b_std, 6),
+        "binary_group_collapsed": b_std == 0.0,
+        "dense_mean": round(d_mean, 6),
+        "dense_std": round(d_std, 6),
+        "dense_group_collapsed": d_std < 1e-9,
     }

@@ -14,7 +14,6 @@ export type BatchInModelId =
   | "glm-5.3"
   | "glm-5.3-flash"
   | "kimi-k3"
-  | "minimax-m3"
   | "gpt-6.2-sol"
   | "claude-sonnet-5.5"
   | (string & {});

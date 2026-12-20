@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
       - run: npm run test:ts
       - run: npm run compliance
-      - run: python3 benchmarks/altdata-sample/eval.py --mode reference
+      - run: python3 benchmarks/altdata-sample/run_eval.py --agent reference
       - run: |
           python -m pip install --upgrade pip
           python -m pip install build pytest pytest-asyncio httpx pynacl

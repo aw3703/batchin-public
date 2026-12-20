@@ -12,8 +12,10 @@ from envs import (  # noqa: E402
     CSTR_CONSTANTS,
     ODE_CONSTANTS,
     PUBLIC_DEMO_SEEDS,
+    AltDataSampleRLVREnv,
     CstrKineticsEnv,
     NonlinearOscillatorOodEnv,
+    grpo_group_stats,
     solve_cstr_naive,
     solve_cstr_reference,
     solve_ode_naive,
@@ -83,3 +85,26 @@ def test_budget_enforcement_and_helpers() -> None:
     assert _extract_json_object('Thinking...\n{"action": "step", "q": 1.0, "Tc": 320}')["q"] == 1.0
     lo, hi = wilson_ci(10, 10)
     assert 0.7 < lo < hi <= 1.0
+
+
+def test_rlvr_step_reset_and_grpo_dense_reward() -> None:
+    env = AltDataSampleRLVREnv("ode", 1001)
+    init = env.reset()
+    assert "brief" in init and init["turns"] == 0
+    obs, r0, done, _ = env.step({"action": "launch", "x0": 0.5, "v0": 0.0})
+    assert not done and r0 == 0.0 and "observation" in obs
+    _, r1, done, info = env.step({
+        "action": "submit",
+        "family": "duffing_cubic",
+        "ood_predictions": [{"x": 0.0, "v": 0.0} for _ in init["brief"]["ood_eval_queries"]],
+    })
+    assert done and r1 == 0.0
+    assert 0.0 <= info["dense_reward"] <= 0.95
+
+    g_invalid = CstrKineticsEnv(1001).grade({})
+    naive_env = CstrKineticsEnv(1001)
+    g_naive = naive_env.grade(solve_cstr_naive(naive_env))
+    stats = grpo_group_stats([g_invalid, g_naive])
+    assert stats["binary_group_collapsed"] is True
+    assert stats["dense_std"] > 0.0
+    assert stats["dense_group_collapsed"] is False

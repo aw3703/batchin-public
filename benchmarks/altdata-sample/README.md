@@ -68,8 +68,9 @@ python3 benchmarks/altdata-sample/run_eval.py \
 
 Each run prints a Markdown summary table with Wilson 95% confidence intervals and a deterministic `Transcript SHA-256` digest so results can be verified and compared across runs.
 
-## Forking & Extending
+## Forking & Extending (RLVR / GRPO Ready)
 
+- **Gymnasium / `verifiers`-style RLVR loop**: Import `AltDataSampleRLVREnv` and `grpo_group_stats` from `envs.py` for zero-dependency `reset()` / `step()` rollouts exposing both canonical binary `reward` (`0.0 | 1.0`) and smooth `info["dense_reward"]` (`[0.0, 0.95]` partial credit, `1.0` only on pass) to avoid zero-variance GRPO group collapse.
 - **Test a custom agent loop**: Subclass or import `CstrKineticsEnv` and `NonlinearOscillatorOodEnv` from `envs.py` (e.g., plug in a Python code-interpreter tool or MCP sandbox).
 - **Add new seeds**: Pass `--seeds 2001,2002,2003,2004,2005` for fresh deterministic worlds.
 - **Contribute a lab**: Fork this repo, implement `brief()`, `act()`, and `grade()` with strict OOD separation, and add a test to `test_altdata_sample.py`.

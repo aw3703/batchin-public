@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use BatchIn SDKs, VaaS receipt verification, or the BatchIn-AltData physical-world RLVR benchmark in your research or engineering, please cite this repository."
 title: "BatchIn: Verifiable Open-Source Model Gateway and AltData Physical-World RLVR Benchmarks"
 type: software
-version: "1.2.1"
+version: "1.2.2"
 date-released: "2026-12-19"
 license: Apache-2.0
 repository-code: "https://github.com/aw3703/batchin-public"

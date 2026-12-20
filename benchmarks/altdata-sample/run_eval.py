@@ -14,6 +14,7 @@ quantization/tool-call diagnostics (JSON validity, out-of-bounds violations,
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import math
@@ -133,6 +134,83 @@ def _extract_token_counts(usage: Any) -> tuple[int, int]:
     return (max(0, prompt_tok), max(0, completion_tok))
 
 
+def _call_openai_once(
+    messages: list[dict[str, str]],
+    *,
+    model: str,
+    base_url: str,
+    api_key: str,
+    temperature: float,
+    max_tokens: int,
+    stream: bool,
+    zdr: bool,
+    timeout: int,
+) -> tuple[str, dict[str, Any]]:
+    url = base_url.rstrip("/") + "/chat/completions"
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+    }
+    if max_tokens > 0:
+        payload["max_tokens"] = max_tokens
+    if stream:
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+
+    body = json.dumps(payload).encode("utf-8")
+    headers = {"Content-Type": "application/json", "User-Agent": "batchin-altdata-sample/1.2"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    if zdr:
+        headers["x-batchin-zdr"] = "true"
+    req = urllib.request.Request(url, data=body, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        zdr_hdr = resp.headers.get("X-BatchIn-ZDR")
+        trace_id = resp.headers.get("X-BatchIn-Trace-Id")
+        if not stream:
+            data = json.loads(resp.read().decode("utf-8"))
+            choice = data["choices"][0]
+            content = choice["message"].get("content") or ""
+            return content, {
+                "usage": data.get("usage"),
+                "finish_reason": choice.get("finish_reason"),
+                "zdr_header": zdr_hdr,
+                "trace_id": trace_id,
+            }
+
+        parts: list[str] = []
+        usage: dict[str, Any] | None = None
+        finish_reason: str | None = None
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", errors="replace").strip()
+            if not line or not line.startswith("data:"):
+                continue
+            chunk_str = line[5:].strip()
+            if chunk_str == "[DONE]":
+                break
+            try:
+                chunk = json.loads(chunk_str)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(chunk.get("usage"), dict):
+                usage = chunk["usage"]
+            choices = chunk.get("choices") or []
+            if choices and isinstance(choices[0], dict):
+                c0 = choices[0]
+                if c0.get("finish_reason"):
+                    finish_reason = str(c0["finish_reason"])
+                delta = c0.get("delta")
+                if isinstance(delta, dict) and delta.get("content"):
+                    parts.append(str(delta["content"]))
+        return "".join(parts), {
+            "usage": usage,
+            "finish_reason": finish_reason,
+            "zdr_header": zdr_hdr,
+            "trace_id": trace_id,
+        }
+
+
 def _call_openai(
     messages: list[dict[str, str]],
     *,
@@ -141,32 +219,39 @@ def _call_openai(
     api_key: str,
     temperature: float,
     max_tokens: int,
+    stream: bool,
     zdr: bool,
     timeout: int,
+    retries: int = 2,
 ) -> tuple[str, dict[str, Any]]:
-    url = base_url.rstrip("/") + "/chat/completions"
-    body = json.dumps(
-        {
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }
-    ).encode("utf-8")
-    headers = {"Content-Type": "application/json", "User-Agent": "batchin-altdata-sample/1.2"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    if zdr:
-        headers["x-batchin-zdr"] = "true"
-    req = urllib.request.Request(url, data=body, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        content = data["choices"][0]["message"].get("content") or ""
-        return content, {
-            "usage": data.get("usage"),
-            "zdr_header": resp.headers.get("X-BatchIn-ZDR"),
-            "trace_id": resp.headers.get("X-BatchIn-Trace-Id"),
-        }
+    last_exc: Exception | None = None
+    for attempt in range(retries + 1):
+        try:
+            return _call_openai_once(
+                messages,
+                model=model,
+                base_url=base_url,
+                api_key=api_key,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                stream=stream,
+                zdr=zdr,
+                timeout=timeout,
+            )
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (429, 502, 503, 504) and attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
 
 
 def _call_anthropic(
@@ -187,7 +272,7 @@ def _call_anthropic(
         {
             "model": model,
             "system": SYSTEM_PROMPT,
-            "max_tokens": max_tokens,
+            "max_tokens": max_tokens if max_tokens > 0 else 16384,
             "temperature": temperature,
             "messages": messages,
         }
@@ -207,6 +292,7 @@ def _call_anthropic(
         content = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
         return content, {
             "usage": data.get("usage"),
+            "finish_reason": data.get("stop_reason"),
             "zdr_header": resp.headers.get("X-BatchIn-ZDR"),
             "trace_id": resp.headers.get("X-BatchIn-Trace-Id"),
         }
@@ -231,6 +317,7 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
                     api_key=args.api_key,
                     temperature=args.temperature,
                     max_tokens=args.max_tokens,
+                    stream=not args.no_stream,
                     zdr=args.zdr,
                     timeout=args.timeout,
                 )
@@ -250,6 +337,15 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
             return {"error": f"api_error: {exc}"}, transcript
 
         convo.append({"role": "assistant", "content": reply})
+        if not reply.strip() and meta.get("finish_reason") in ("length", "max_tokens"):
+            err = {
+                "error": "output_truncated",
+                "message": "Your reasoning exceeded max_tokens before emitting JSON. Keep reasoning concise and return one valid JSON object immediately.",
+            }
+            transcript.append({"turn": turn, "raw_reply": reply, "observation": err, "meta": meta})
+            convo.append({"role": "user", "content": json.dumps(err)})
+            continue
+
         try:
             action = _extract_json_object(reply)
         except Exception as exc:
@@ -278,6 +374,7 @@ def compute_episode_diagnostics(
 ) -> dict[str, Any]:
     json_total = 0
     json_invalid = 0
+    truncated_turns = 0
     oob_violations = 0
     prompt_tokens = 0
     completion_tokens = 0
@@ -292,6 +389,8 @@ def compute_episode_diagnostics(
                 oob_violations += 1
             if obs.get("error") == "invalid_json":
                 json_invalid += 1
+            if obs.get("error") == "output_truncated":
+                truncated_turns += 1
             if obs.get("tripped") is True:
                 tripped = True
         if is_llm and ("action" in entry or "raw_reply" in entry):
@@ -307,6 +406,7 @@ def compute_episode_diagnostics(
         "turns": len(transcript),
         "json_total": json_total,
         "json_invalid": json_invalid,
+        "truncated_turns": truncated_turns,
         "oob_violations": oob_violations,
         "tripped": tripped,
         "prompt_tokens": prompt_tokens,
@@ -407,73 +507,96 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "")
     parser.add_argument("--temperature", type=float, default=0.0)
-    parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--max-tokens", type=int, default=16384, help="Max completion tokens per turn (0 omits field on OpenAI APIs)")
+    parser.add_argument("--no-stream", action="store_true", help="Disable SSE streaming on OpenAI-compatible endpoints")
+    parser.add_argument("--concurrency", type=int, default=1, help="Parallel episode workers (deterministic output order preserved)")
     parser.add_argument("--zdr", action="store_true", help="Send x-batchin-zdr: true header")
-    parser.add_argument("--timeout", type=int, default=60)
+    parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--out", default="", help="Optional JSONL path to write episode transcripts")
     parser.add_argument("--json-summary", default="", help="Optional JSON path to write aggregated summary metrics")
     args = parser.parse_args(argv)
 
     if args.trials < 1:
         parser.error("--trials must be >= 1")
+    if args.concurrency < 1:
+        parser.error("--concurrency must be >= 1")
 
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     labs = ["cstr", "ode"] if args.lab == "all" else [args.lab]
     is_llm = args.agent in ("openai", "anthropic")
+    jobs = [(lab, seed, trial) for lab in labs for seed in seeds for trial in range(1, args.trials + 1)]
+
+    def _run_one(job: tuple[str, int, int]) -> tuple[dict[str, Any], dict[str, Any], str]:
+        lab, seed, trial = job
+        t0 = time.perf_counter()
+        if lab == "cstr":
+            env = CstrKineticsEnv(seed)
+            if args.agent == "reference":
+                sub, transcript = solve_cstr_reference(env), list(env.history)
+            elif args.agent == "naive":
+                sub, transcript = solve_cstr_naive(env), list(env.history)
+            else:
+                sub, transcript = run_llm_episode(env, args)
+        else:
+            env = NonlinearOscillatorOodEnv(seed)
+            if args.agent == "reference":
+                sub, transcript = solve_ode_reference(env), list(env.history)
+            elif args.agent == "naive":
+                sub, transcript = solve_ode_naive(env), list(env.history)
+            else:
+                sub, transcript = run_llm_episode(env, args)
+
+        grade = env.grade(sub)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        diag = compute_episode_diagnostics(grade, transcript, is_llm=is_llm, elapsed_ms=elapsed_ms)
+
+        canonical: dict[str, Any] = {
+            "lab_id": env.lab_id,
+            "seed": seed,
+            "agent": args.agent,
+            "model": args.model if is_llm else args.agent,
+            "grade": grade,
+            "submission": sub,
+            "transcript": transcript,
+        }
+        if args.trials > 1:
+            canonical["trial"] = trial
+
+        rec = {**canonical, "trial": trial, "diagnostics": diag}
+        status = "PASS" if grade["passed"] else "FAIL"
+        trial_tag = f" t={trial}/{args.trials}" if args.trials > 1 else ""
+        err_tag = f" err={sub['error'][:60]}" if isinstance(sub, dict) and sub.get("error") else ""
+        detail = (
+            f"dCA={grade.get('stabilization_err_CA')} dT={grade.get('stabilization_err_T')} "
+            f"trip={grade.get('tripped')} dense={diag['dense_reward']:.3f}{err_tag}"
+            if lab == "cstr"
+            else f"fam_ok={grade.get('family_match')} rmse={grade.get('ood_rmse')} "
+            f"dense={diag['dense_reward']:.3f}{err_tag}"
+        )
+        line = f"[{status}] {env.lab_id:25s} seed={seed}{trial_tag}  {detail}"
+        return canonical, rec, line
+
     records: list[dict[str, Any]] = []
     canonical_for_hash: list[dict[str, Any]] = []
-
-    for lab in labs:
-        for seed in seeds:
-            for trial in range(1, args.trials + 1):
-                t0 = time.perf_counter()
-                if lab == "cstr":
-                    env = CstrKineticsEnv(seed)
-                    if args.agent == "reference":
-                        sub, transcript = solve_cstr_reference(env), list(env.history)
-                    elif args.agent == "naive":
-                        sub, transcript = solve_cstr_naive(env), list(env.history)
-                    else:
-                        sub, transcript = run_llm_episode(env, args)
-                else:
-                    env = NonlinearOscillatorOodEnv(seed)
-                    if args.agent == "reference":
-                        sub, transcript = solve_ode_reference(env), list(env.history)
-                    elif args.agent == "naive":
-                        sub, transcript = solve_ode_naive(env), list(env.history)
-                    else:
-                        sub, transcript = run_llm_episode(env, args)
-
-                grade = env.grade(sub)
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                diag = compute_episode_diagnostics(grade, transcript, is_llm=is_llm, elapsed_ms=elapsed_ms)
-
-                canonical = {
-                    "lab_id": env.lab_id,
-                    "seed": seed,
-                    "agent": args.agent,
-                    "model": args.model if is_llm else args.agent,
-                    "grade": grade,
-                    "submission": sub,
-                    "transcript": transcript,
-                }
-                if args.trials > 1:
-                    canonical["trial"] = trial
-                canonical_for_hash.append(canonical)
-
-                rec = {**canonical, "trial": trial, "diagnostics": diag}
-                records.append(rec)
-
-                status = "PASS" if grade["passed"] else "FAIL"
-                trial_tag = f" t={trial}/{args.trials}" if args.trials > 1 else ""
-                detail = (
-                    f"dCA={grade.get('stabilization_err_CA')} dT={grade.get('stabilization_err_T')} "
-                    f"trip={grade.get('tripped')} dense={diag['dense_reward']:.3f}"
-                    if lab == "cstr"
-                    else f"fam_ok={grade.get('family_match')} rmse={grade.get('ood_rmse')} "
-                    f"dense={diag['dense_reward']:.3f}"
-                )
-                print(f"[{status}] {env.lab_id:25s} seed={seed}{trial_tag}  {detail}")
+    if args.concurrency == 1:
+        for job in jobs:
+            canonical, rec, line = _run_one(job)
+            canonical_for_hash.append(canonical)
+            records.append(rec)
+            print(line, flush=True)
+    else:
+        ordered_results: list[tuple[dict[str, Any], dict[str, Any]] | None] = [None] * len(jobs)
+        with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+            future_to_idx = {pool.submit(_run_one, job): idx for idx, job in enumerate(jobs)}
+            for fut in as_completed(future_to_idx):
+                idx = future_to_idx[fut]
+                canonical, rec, line = fut.result()
+                ordered_results[idx] = (canonical, rec)
+                print(line, flush=True)
+        for item in ordered_results:
+            assert item is not None
+            canonical_for_hash.append(item[0])
+            records.append(item[1])
 
     print("\n| Lab | Passed | Rate | Wilson 95% CI | Dense | JSON OK | OOB | Trips | Avg Tok | Avg ms |")
     print("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")

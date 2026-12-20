@@ -44,7 +44,18 @@ uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks
   altdata-eval --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest --trials 3
 ```
 
-- **Public Sample ([`benchmarks/altdata-sample`](benchmarks/altdata-sample), Apache-2.0)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) on independent demo seeds (`1001–1005`), reasoning-trace (`<think>`) safe JSON parser, Wilson 95% CIs, deterministic `Transcript SHA-256`, `pass@k` / `pass^k`, and built-in adapters for **Meta/HF `OpenEnv`**, **Prime Intellect `verifiers` (`load_environment`)**, and **UK AISI `Inspect AI` (`altdata_inspect_task`)** ([`adapters.py`](benchmarks/altdata-sample/adapters.py)).
+- **Public Sample ([`benchmarks/altdata-sample`](benchmarks/altdata-sample), Apache-2.0)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) on independent demo seeds (`1001–1005`), SSE streaming + `--concurrency` execution, reasoning-trace (`<think>`) safe JSON parser, Wilson 95% CIs, deterministic `Transcript SHA-256`, `pass@k` / `pass^k`, and built-in adapters for **Meta/HF `OpenEnv`**, **Prime Intellect `verifiers` (`load_environment`)**, and **UK AISI `Inspect AI` (`altdata_inspect_task`)** ([`adapters.py`](benchmarks/altdata-sample/adapters.py)).
+- **Live Dec 2026 Frontier Baselines (`seeds 1001–1005`, pure-text tool loop, zero code interpreter)** — full diagnostics & SHA-256 digests in [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md):
+
+| Model / Agent | `cstr-kinetics-public` | `compositional-ode-public` | Total | Dense Mean | JSON OK | Avg Tokens |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `reference` (no-oracle Nelder-Mead) | 5/5 (100%) | 5/5 (100%) | **10/10 (100%)** | **1.000** | n/a | 0 |
+| **`kimi-k3.1-pro`** (Open-Weight) | **3/5 (60%)** | **1/5 (20%)** | **4/10 (40%)** | **0.473** | 95.0% | 142,314 |
+| **`gpt-6.2-sol`** (Closed Frontier) | 1/5 (20%) | **1/5 (20%)** | **2/10 (20%)** | 0.360 | **100.0%** | **51,724** |
+| **`glm-5.4`** (Open-Weight) | 2/5 (40%) | 0/5 (0%) | **2/10 (20%)** | 0.253 | 94.9% | 88,887 |
+| **`deepseek-v4.1-flash`** (MIT, Fast) | 1/5 (20%) | 0/5 (0%) | **1/10 (10%)** | **0.382** | 94.4% | 140,816 |
+| `naive` (fixed heuristic) | 0/5 (0%) | 0/5 (0%) | **0/10 (0%)** | 0.423 | n/a | 0 |
+
 - **Anti-Cheat & Container Hardening**: Read [`ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) for our OOD domain wall, zero-spoiler tests, and Berkeley-RDI-hardened Harbor dual-container verifier isolation.
 - **Held-Out 7-Family Suite (`BatchIn-AltData v0.2-dev`)**: 3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive floor. Request a blinded 1-family Harbor evaluation pack via [`batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) or `hello@batchin.tech`.
 - **Community Leaderboard**: Submit verified model or quantization scores via [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md), [Discussion #17](https://github.com/aw3703/batchin-public/discussions/17), or the [1-click Benchmark Result Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).

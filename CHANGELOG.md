@@ -2,6 +2,11 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
+## 1.2.2 (2026-12-19)
+
+- Populate `benchmarks/altdata-sample/LEADERBOARD.md` and `README.md` with verified live Dec 2026 frontier baselines (`kimi-k3.1-pro` 4/10, `gpt-6.2-sol` 2/10, `glm-5.4` 2/10, `deepseek-v4.1-flash` 1/10 with `0.763` CSTR dense reward) and `Transcript SHA-256` digests.
+- Add SSE streaming (`stream=true` + `stream_options.include_usage`, opt-out via `--no-stream`), transient retry on HTTP 429/502/503/504, `--concurrency` live `as_completed` worker pool with deterministic ordered hashing, and `output_truncated` recovery (`truncated_turns` diagnostics) in `run_eval.py`.
+
 ## 1.2.1 (2026-12-19)
 
 - Fix reasoning-model `<think>...</think>` JSON extraction in `benchmarks/altdata-sample/run_eval.py` so draft braces inside reasoning traces never cause false `invalid_json` penalties.

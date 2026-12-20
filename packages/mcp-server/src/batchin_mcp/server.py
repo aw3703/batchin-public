@@ -17,7 +17,24 @@ DEFAULT_API_BASE_URL = "https://api.batchin.tech"
 TOOLS = [
     {
         "name": "chat_completion",
-        "description": "Call BatchIn /v1/chat/completions.",
+        "description": "Call BatchIn /v1/chat/completions across open-source frontier models.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "model": {
+                    "type": "string",
+                    "description": "Model ID from /v1/models (e.g. kimi-k3.1-pro, minimax-m4, glm-5.4, deepseek-v4-pro, deepseek-v4.1-flash).",
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "OpenAI-compatible list of role/content messages.",
+                },
+                "max_tokens": {"type": "integer", "description": "Maximum tokens to generate."},
+                "temperature": {"type": "number", "description": "Sampling temperature (0.0 to 2.0)."},
+            },
+            "required": ["model", "messages"],
+        },
         "annotations": {
             "title": "Create chat completion",
             "readOnlyHint": False,
@@ -29,6 +46,14 @@ TOOLS = [
     {
         "name": "batch_submit",
         "description": "Submit a BatchIn /v1/batches job.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "input_file_id": {"type": "string", "description": "Uploaded JSONL file ID."},
+                "endpoint": {"type": "string", "description": "Target endpoint, e.g. /v1/chat/completions."},
+                "completion_window": {"type": "string", "description": "Completion SLA window, e.g. 24h."},
+            },
+        },
         "annotations": {
             "title": "Submit batch job",
             "readOnlyHint": False,
@@ -40,6 +65,17 @@ TOOLS = [
     {
         "name": "usage_query",
         "description": "Query BatchIn usage data.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "view": {
+                    "type": "string",
+                    "enum": ["summary", "logs", "meter-events", "cost-breakdown", "by-api-key"],
+                    "description": "Usage view to query (defaults to summary).",
+                },
+                "limit": {"type": "integer", "description": "Maximum rows to return."},
+            },
+        },
         "annotations": {
             "title": "Query usage",
             "readOnlyHint": True,
@@ -50,7 +86,16 @@ TOOLS = [
     },
     {
         "name": "quote",
-        "description": "Create a BatchIn cost quote.",
+        "description": "Create a BatchIn USD cost quote.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "model": {"type": "string", "description": "Model ID to quote."},
+                "estimated_input_tokens": {"type": "integer", "description": "Estimated prompt tokens."},
+                "estimated_output_tokens": {"type": "integer", "description": "Estimated completion tokens."},
+            },
+            "required": ["model", "estimated_input_tokens", "estimated_output_tokens"],
+        },
         "annotations": {
             "title": "Request quote",
             "readOnlyHint": False,
@@ -62,6 +107,13 @@ TOOLS = [
     {
         "name": "vaas_verify_receipt",
         "description": "Verify cryptographic VaaS receipt and Ed25519 signature proof for an inference or batch task.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "record_id": {"type": "string", "description": "VaaS audit record identifier."},
+            },
+            "required": ["record_id"],
+        },
         "annotations": {
             "title": "Verify VaaS Receipt",
             "readOnlyHint": True,
@@ -73,6 +125,13 @@ TOOLS = [
     {
         "name": "vaas_get_receipt",
         "description": "Fetch cryptographic VaaS receipt bundle, input/output hash, and Merkle proof by record ID.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "record_id": {"type": "string", "description": "VaaS audit record identifier."},
+            },
+            "required": ["record_id"],
+        },
         "annotations": {
             "title": "Get VaaS Evidence Bundle",
             "readOnlyHint": True,
@@ -83,7 +142,11 @@ TOOLS = [
     },
     {
         "name": "batchin_query_pricing",
-        "description": "Query real-time token, batch, and multimodal pricing rates across all available models.",
+        "description": "Query real-time USD token, batch, and multimodal pricing rates across all available models.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+        },
         "annotations": {
             "title": "Query Model Pricing",
             "readOnlyHint": True,
@@ -95,6 +158,13 @@ TOOLS = [
     {
         "name": "batchin_agent_trace_run",
         "description": "Trace and correlate multi-step autonomous agent runs with run_id, step_id, tool calls, and cumulative VaaS spend.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "run_id": {"type": "string", "description": "Optional agent run identifier."},
+                "limit": {"type": "integer", "description": "Maximum log entries to return."},
+            },
+        },
         "annotations": {
             "title": "Trace Agent Run",
             "readOnlyHint": True,
@@ -106,6 +176,16 @@ TOOLS = [
     {
         "name": "batchin_model_fallback",
         "description": "Query intelligent fallback model hierarchy based on required reasoning tier, max latency, and context length.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tier": {
+                    "type": "string",
+                    "enum": ["high", "mid", "low"],
+                    "description": "Target reasoning tier (defaults to high).",
+                },
+            },
+        },
         "annotations": {
             "title": "Get Model Fallback Hierarchy",
             "readOnlyHint": True,
@@ -355,9 +435,9 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             models_data = _request_json("GET", "/v1/models")
             reasoning_tier = str(arguments.get("tier") or "high").lower()
             fallbacks = {
-                "high": ["deepseek-v4-pro", "qwen3.8-max", "kimi-k3"],
-                "mid": ["deepseek-v4.1-flash", "glm-5.3", "minimax-m3"],
-                "low": ["deepseek-v4.1-flash", "glm-5.3-flash", "kimi-k3"],
+                "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "minimax-m4", "qwen3.8-max"],
+                "mid": ["minimax-m4", "glm-5.4", "deepseek-v4.1-flash", "kimi-k3"],
+                "low": ["deepseek-v4.1-flash", "qwen3.8-flash", "glm-5.3-flash"],
             }
             chain = fallbacks.get(reasoning_tier, fallbacks["mid"])
             available = [m.get("id") for m in models_data.get("data", [])] if isinstance(models_data, dict) else []
@@ -389,8 +469,12 @@ def handle_request(request: Mapping[str, Any]) -> dict[str, Any] | None:
                 "capabilities": {"tools": {}, "resources": {}},
             },
         )
+    if method == "ping":
+        return _ok(request_id, {})
     if method == "tools/list":
         return _ok(request_id, {"tools": TOOLS})
+    if method == "prompts/list":
+        return _ok(request_id, {"prompts": []})
     if method == "resources/list":
         return _ok(request_id, {"resources": RESOURCES})
     if method == "resources/read":
@@ -416,7 +500,7 @@ def handle_request(request: Mapping[str, Any]) -> dict[str, Any] | None:
             return _ok(request_id, _handle_tool_call(name, arguments))
         except KeyError:
             return _fail(request_id, -32601, f"Unknown tool: {name}")
-    if method == "notifications/initialized" and "id" not in request:
+    if method in {"notifications/initialized", "notifications/cancelled"} and "id" not in request:
         return None
     return _fail(request_id, -32601, f"Method not found: {method}")
 

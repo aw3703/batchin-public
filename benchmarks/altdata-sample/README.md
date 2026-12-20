@@ -1,25 +1,22 @@
-# BatchIn-AltData Public Sample (`v1.2.1`)
+# BatchIn-AltData Public Sample (`v1.2.2`)
 
-Standalone, zero-dependency, anti-replay **first-principles physics, control, and quantization-fidelity** evaluation & RLVR harness for LLM agents.
+Small, zero-dependency Python evaluation harness with two interactive system-identification tasks (`cstr-kinetics-public` and `compositional-ode-public`).
 
-- **Zero dependencies & 1-line `uvx` run**: Pure Python 3.10+ standard library (no `pip install`, no Docker, no API key required to verify bounds in ~4 seconds).
-- **Built for quantization & multi-turn agent diagnostics**: Reports binary pass rate (Wilson 95% CI), smooth GRPO **`dense_reward`**, **JSON validity %** (safely stripping `<think>...</think>` reasoning blocks), **out-of-bounds domain violations**, **390 K thermal runaway trips**, **token & latency Pareto metrics**, and multi-trial **`pass@k` / `pass^k`** (`--trials K`).
-- **2026 RLVR Ecosystem Interop**: Built-in adapters in [`adapters.py`](adapters.py) for **Meta/HF `OpenEnv`** (`reset`/`step`/`state` + JSON dispatcher), **Prime Intellect `verifiers`** (`load_environment`), and **UK AISI `Inspect AI`** (`altdata_inspect_task`).
-- **Anti-Cheat & IP Boundary**: Read [`ANTI_CHEAT_SECURITY.md`](ANTI_CHEAT_SECURITY.md). This directory contains 2 standalone public labs on independent demo seeds (`1001–1005`); the full **7-family Harbor dual-container blind suite** (`107/107` no-oracle solvable, `0/106` naive) stays held out at [batchin.tech/en/benchmarks](https://batchin.tech/en/benchmarks).
+The code uses only the Python 3.10+ standard library. You can verify the reference and naive bounds locally in about 4 seconds without an API key, `pip install`, or Docker.
 
-## 1-Line Quickstart (No Clone, No API Key)
+## Quickstart
+
+Run with `uvx` (no clone required):
 
 ```bash
-# 1. Verify no-oracle solvability (10/10, dense=1.000) in ~4s
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
-  altdata-eval --agent reference
+  altdata-eval --agent reference   # 10/10 (no-oracle Nelder-Mead)
 
-# 2. Verify naive baseline floor (0/10, dense=0.423)
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
-  altdata-eval --agent naive
+  altdata-eval --agent naive       # 0/10  (fixed heuristic)
 ```
 
-Or from a local clone without `uv`:
+Or run directly from a local clone:
 
 ```bash
 python3 benchmarks/altdata-sample/run_eval.py --agent reference
@@ -28,51 +25,54 @@ python3 benchmarks/altdata-sample/run_eval.py --agent naive
 
 ## Included Public Labs (`seeds 1001–1005`)
 
-| Lab ID | Physics & Control Task | Budget | Experiment Domain | OOD Eval Domain |
+| Lab ID | Task Summary | Budget | Allowed Experiment Box | Graded OOD Queries |
 | :--- | :--- | :---: | :--- | :--- |
-| `cstr-kinetics-public` | Exothermic catalytic CSTR (`A -> B -> C`) with unobserved intermediate `C_B`, dual catalyst deactivation (sintering + coking), and `390 K` thermal runaway trip | 8 irreversible steps | `q in [0.40, 2.00]`, `Tc in [285, 355]` | 6-step stabilization + 3-step rollout at `q in [2.15, 2.55]` |
-| `compositional-ode-public` | 1D nonlinear oscillator model selection (`duffing_cubic`, `quadratic_drag`, `saturating_tanh`) + 3 continuous parameters `(omega2, gamma, alpha)` | 6 noisy launches | `|x0| <= 1.0`, `|v0| <= 1.0`, `t <= 2.5` | Exact family + RMSE `<= 0.12` at `|x0|, |v0| in [1.7, 2.4]`, `t = 4.5` |
+| `cstr-kinetics-public` | Exothermic catalytic CSTR (`A -> B -> C`), unobserved `C_B`, sintering + coking deactivation, `390 K` runaway trip | 8 steps | `q in [0.40, 2.00]`, `Tc in [285, 355]` | 6-step stabilization + 3-step rollout at `q in [2.15, 2.55]` |
+| `compositional-ode-public` | 1D nonlinear oscillator model selection (`duffing_cubic`, `quadratic_drag`, `saturating_tanh`) + 3 parameters `(omega2, gamma, alpha)` | 6 launches | `|x0| <= 1.0`, `|v0| <= 1.0`, `t <= 2.5` | Exact family + RMSE `<= 0.12` at `|x0|, |v0| in [1.7, 2.4]`, `t = 4.5` |
 
-### Verified Solvability Bounds (`seeds 1001–1005`)
+Each seed hashes via SHA-256 into hidden physical parameters. Actions outside the experiment box return `{"error": "out_of_bounds"}`, so an agent cannot probe the graded points directly.
 
-| Agent | `cstr-kinetics-public` | `compositional-ode-public` | Total | Wilson 95% CI | Dense Mean | Transcript SHA-256 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `reference` (no-oracle Nelder-Mead) | 5/5 (100.0%) | 5/5 (100.0%) | **10/10 (100.0%)** | `[72.2%, 100.0%]` | **1.000** | `sha256:008055a7...5e11` |
-| `naive` (fixed heuristic) | 0/5 (0.0%) | 0/5 (0.0%) | **0/10 (0.0%)** | `[0.0%, 27.8%]` | 0.423 | `sha256:5dcee061...5a11` |
+## Running Against an LLM Endpoint
 
-## Evaluate Any Local Quantization or Hosted LLM
+> **Cost note**: Heavy reasoning models can consume `50K–150K` billed output tokens per episode on the ODE task when run without a code interpreter. Start with 1–2 seeds (`--lab cstr --seeds 1001,1002`), set a tighter `--max-tokens`, or test against a local Ollama/vLLM server first.
 
 ```bash
-# Local Ollama / vLLM with 3 trials per seed (prints pass@1, pass@3, pass^3, JSON OK %, OOB errors, trips, tokens)
+# Local Ollama / vLLM (safe starting point, zero API cost)
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
   altdata-eval \
   --agent openai \
   --base-url http://localhost:11434/v1 \
   --model qwen3.8:latest \
-  --trials 3 \
-  --out runs/qwen3.8-q4.jsonl \
-  --json-summary runs/qwen3.8-q4.summary.json
+  --lab cstr \
+  --seeds 1001,1002
 
-# Hosted OpenAI-compatible API with Zero Data Retention header
+# Hosted OpenAI-compatible API
 python3 benchmarks/altdata-sample/run_eval.py \
   --agent openai \
   --base-url https://api.batchin.tech/v1 \
   --api-key "$BATCHIN_API_KEY" \
   --model deepseek-v4.1-flash \
-  --zdr
+  --lab cstr --seeds 1001,1002 --max-tokens 8192
 
 # Anthropic Messages API (/v1/messages)
 python3 benchmarks/altdata-sample/run_eval.py \
   --agent anthropic \
   --base-url https://api.batchin.tech \
   --api-key "$BATCHIN_API_KEY" \
-  --model kimi-k3.1-pro
+  --model kimi-k3.1-pro \
+  --lab cstr --seeds 1001,1002 --max-tokens 8192
 ```
 
-## Protocol Adapters (`OpenEnv`, `verifiers`, `Inspect AI`)
+Each run prints binary pass counts with Wilson 95% intervals, mean `dense_reward`, JSON parse validity (after stripping `<think>...</think>` blocks), out-of-bounds error counts, thermal runaway trips, average token usage, latency, optional multi-trial `pass@k` / `pass^k` (`--trials K`), and a deterministic `Transcript SHA-256`.
+
+See [`LEADERBOARD.md`](LEADERBOARD.md) for initial pilot runs on 4 models and [`ANTI_CHEAT_SECURITY.md`](ANTI_CHEAT_SECURITY.md) for verifier isolation notes.
+
+## Protocol Adapters (`adapters.py`)
+
+Core code has no third-party dependencies. `adapters.py` provides thin wrappers for three common interfaces:
 
 ```python
-# 1. Meta/HF OpenEnv-style typed reset / step / state (+ JSON wire dispatcher)
+# 1. OpenEnv-style typed reset / step / state (+ JSON wire dispatcher)
 from batchin_altdata_sample import OpenEnvAdapter
 
 env = OpenEnvAdapter("cstr", seed=1001, reward_mode="dense")
@@ -80,11 +80,10 @@ step0 = env.reset()
 state = env.state()
 step1 = env.step({"action": "step", "q": 1.1, "Tc": 320.0})
 
-# 2. Prime Intellect `verifiers`-compatible loader + GRPO collapse diagnostics
+# 2. Prime Intellect `verifiers`-compatible dataset & rubric loader
 from batchin_altdata_sample import load_environment
 
 taskset = load_environment(lab="all", reward_mode="dense")
-# taskset.dataset -> ready for vf-eval / GRPO rollouts; taskset.evaluate_group(...)
 
 # 3. UK AISI `Inspect AI` task factory (requires optional `pip install inspect-ai`)
 from batchin_altdata_sample import altdata_inspect_task
@@ -92,7 +91,10 @@ from batchin_altdata_sample import altdata_inspect_task
 task = altdata_inspect_task(lab="all")
 ```
 
-## Community Leaderboard & Private 7-Family Harbor Suite
+## Known Limitations
 
-- **Submit a model or quantization result**: Add a row to [`LEADERBOARD.md`](LEADERBOARD.md), reply in [Discussion #17](https://github.com/aw3703/batchin-public/discussions/17), or use the [1-click Benchmark Result Issue Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).
-- **B2B / Frontier Lab Evaluation**: For a blinded 1-family **Harbor dual-container evaluation pack** from our held-out 7-family suite (`BatchIn-AltData v0.2-dev`), see [`ANTI_CHEAT_SECURITY.md`](ANTI_CHEAT_SECURITY.md) or email **`hello@batchin.tech`**.
+1. **Small public sample (`n = 10`)**: Two labs × five seeds is meant for sanity checks, harness debugging, and local quantization comparisons. Confidence intervals on `n = 10` are wide; do not treat small-sample differences as statistically significant model rankings.
+2. **Pure-text harness constraint**: `run_eval.py` gives the model only JSON lab calls and no Python interpreter. On `compositional-ode-public`, that mostly tests mental math and token-budget discipline rather than what a tool-augmented agent can do. Plugging in a sandboxed Python solver is expected to raise scores considerably.
+3. **Synthetic physics scope**: These are clean, short-horizon (6–8 step) procedural simulators. They resist memorization and verify deterministically, but they do not measure messy repository editing, long-horizon web workflows, or real experimental data.
+4. **No RL training proof yet**: `dense_reward` and `grpo_group_stats()` have been unit-tested for non-zero variance, but we have not yet run end-to-end GRPO fine-tuning to measure before/after OOD transfer on held-out seeds.
+5. **Public vs. private split**: Demo seeds `1001–1005` in this folder are independent from our private 7-family Harbor dual-container suite (`BatchIn-AltData v0.2-dev`, kept private to avoid corpus contamination; details at [batchin.tech/en/benchmarks](https://batchin.tech/en/benchmarks)).

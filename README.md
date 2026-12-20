@@ -10,7 +10,7 @@
 
 # BatchIn
 
-### Anti-Replay Physical-World RLVR Benchmarks · Glama-100% MCP Server · Verifiable Open-Source Model Gateway
+### Open-Source Model Gateway · AltData Physics/RLVR Sample · VaaS Ed25519 Receipts · MCP Server
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=for-the-badge)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![Glama MCP Score](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
@@ -21,44 +21,44 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/aw3703/batchin-public/badges/card.svg" alt="BatchIn MCP server" />
 </a>
 
-[**AltData RLVR Benchmarks**](https://batchin.tech/en/benchmarks) · [**Community Leaderboard**](benchmarks/altdata-sample/LEADERBOARD.md) · [**Anti-Cheat Spec**](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) · [**Glama MCP (100% / TDQS A)**](https://glama.ai/mcp/servers/aw3703/batchin-public) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
+[**AltData Benchmarks**](https://batchin.tech/en/benchmarks) · [**Pilot Results**](benchmarks/altdata-sample/LEADERBOARD.md) · [**Verification Notes**](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) · [**Glama MCP**](https://glama.ai/mcp/servers/aw3703/batchin-public) · [**Model Catalog**](https://batchin.tech/en/models) · [**VaaS Verifier**](https://batchin.tech/en/verify)
 
 </div>
 
 ---
 
-## 4-Second Zero-Clone Quickstart: BatchIn-AltData RLVR & Quantization Eval
+## BatchIn-AltData Public Sample (Zero-Dependency Physics & Control Eval)
 
-Test whether an LLM agent, local quantization (`FP16` vs `FP8` vs `Q4_K_M`), or RLVR policy can infer hidden physical dynamics and extrapolate strictly out-of-distribution—**zero dependencies, zero API key, zero Docker required**:
+[`benchmarks/altdata-sample`](benchmarks/altdata-sample) is a small, pure-Python (stdlib only) evaluation harness containing two interactive system-identification labs (`cstr-kinetics-public`, `compositional-ode-public`) on demo seeds `1001–1005`.
+
+Verify the built-in bounds locally in ~4 seconds (no clone, no API key, no Docker):
 
 ```bash
-# 1. Run with 1 command via uvx (no git clone needed):
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
-  altdata-eval --agent reference   # 10/10 (100.0%, dense=1.000) no-oracle solvable
+  altdata-eval --agent reference   # 10/10 (no-oracle Nelder-Mead)
 
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
-  altdata-eval --agent naive       # 0/10  (0.0%,   dense=0.423) baseline floor
+  altdata-eval --agent naive       # 0/10  (fixed heuristic)
 
-# 2. Catch local Ollama / vLLM quantization degradation (JSON OK %, OOB errors, 390K trips, pass@k / pass^k):
+# Example against local Ollama (start with 2 seeds before larger sweeps):
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
-  altdata-eval --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest --trials 3
+  altdata-eval --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest --lab cstr --seeds 1001,1002
 ```
 
-- **Public Sample ([`benchmarks/altdata-sample`](benchmarks/altdata-sample), Apache-2.0)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) on independent demo seeds (`1001–1005`), SSE streaming + `--concurrency` execution, reasoning-trace (`<think>`) safe JSON parser, Wilson 95% CIs, deterministic `Transcript SHA-256`, `pass@k` / `pass^k`, and built-in adapters for **Meta/HF `OpenEnv`**, **Prime Intellect `verifiers` (`load_environment`)**, and **UK AISI `Inspect AI` (`altdata_inspect_task`)** ([`adapters.py`](benchmarks/altdata-sample/adapters.py)).
-- **Live Dec 2026 Frontier Baselines (`seeds 1001–1005`, pure-text tool loop, zero code interpreter)** — full diagnostics & SHA-256 digests in [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md):
+- **What is included**: Strict out-of-distribution (OOD) experiment bounds, reasoning-trace (`<think>`) JSON extraction, SSE streaming, `--concurrency`, `--trials K` (`pass@k` / `pass^k`), Wilson 95% CIs, deterministic `Transcript SHA-256`, and zero-dependency adapters in [`adapters.py`](benchmarks/altdata-sample/adapters.py) for `OpenEnv`, Prime Intellect `verifiers` (`load_environment`), and UK AISI `Inspect AI`.
+- **Initial Pilot Runs (`n = 10`, plain JSON loop, no Python interpreter)** — full notes, confidence intervals, and caveats in [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md):
 
 | Model / Agent | `cstr-kinetics-public` | `compositional-ode-public` | Total | Dense Mean | JSON OK | Avg Tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `reference` (no-oracle Nelder-Mead) | 5/5 (100%) | 5/5 (100%) | **10/10 (100%)** | **1.000** | n/a | 0 |
-| **`kimi-k3.1-pro`** (Open-Weight) | **3/5 (60%)** | **1/5 (20%)** | **4/10 (40%)** | **0.473** | 95.0% | 142,314 |
-| **`gpt-6.2-sol`** (Closed Frontier) | 1/5 (20%) | **1/5 (20%)** | **2/10 (20%)** | 0.360 | **100.0%** | **51,724** |
-| **`glm-5.4`** (Open-Weight) | 2/5 (40%) | 0/5 (0%) | **2/10 (20%)** | 0.253 | 94.9% | 88,887 |
-| **`deepseek-v4.1-flash`** (MIT, Fast) | 1/5 (20%) | 0/5 (0%) | **1/10 (10%)** | **0.382** | 94.4% | 140,816 |
-| `naive` (fixed heuristic) | 0/5 (0%) | 0/5 (0%) | **0/10 (0%)** | 0.423 | n/a | 0 |
+| `reference` (no-oracle Nelder-Mead) | 5/5 (100%) | 5/5 (100%) | 10/10 (100%) | 1.000 | n/a | 0 |
+| `kimi-k3.1-pro` | 3/5 (60%) | 1/5 (20%) | 4/10 (40%) | 0.473 | 95.0% | 142,314 |
+| `gpt-6.2-sol` *(5 upstream 504s)* | 1/5 (20%) | 1/5 (20%) | 2/10 (20%) | 0.360 | 100.0% | 51,724 |
+| `glm-5.4` | 2/5 (40%) | 0/5 (0%) | 2/10 (20%) | 0.253 | 94.9% | 88,887 |
+| `deepseek-v4.1-flash` | 1/5 (20%) | 0/5 (0%) | 1/10 (10%) | 0.382 | 94.4% | 140,816 |
+| `naive` (fixed heuristic) | 0/5 (0%) | 0/5 (0%) | 0/10 (0%) | 0.423 | n/a | 0 |
 
-- **Anti-Cheat & Container Hardening**: Read [`ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) for our OOD domain wall, zero-spoiler tests, and Berkeley-RDI-hardened Harbor dual-container verifier isolation.
-- **Held-Out 7-Family Suite (`BatchIn-AltData v0.2-dev`)**: 3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive floor. Request a blinded 1-family Harbor evaluation pack via [`batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) or `hello@batchin.tech`.
-- **Community Leaderboard**: Submit verified model or quantization scores via [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md), [Discussion #17](https://github.com/aw3703/batchin-public/discussions/17), or the [1-click Benchmark Result Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).
+- **Caveats to keep in mind**: `n = 10` has overlapping 95% confidence intervals (pilot check, not a model ranking); pure-text ODE fitting without a Python REPL burns `50K–150K` tokens per episode on reasoning models; and synthetic physics simulators do not replace real software or wet-lab evaluations. See [`benchmarks/altdata-sample/README.md`](benchmarks/altdata-sample/README.md#known-limitations) and [`ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md).
+- **Private 7-Family Harbor Suite (`BatchIn-AltData v0.2-dev`)**: Kept private to reduce training-corpus leakage (7 procedural physics/vision/industrial control labs, `107/107` no-oracle reference, `0/106` naive, Harbor dual-container isolation). Details at [`batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) or `hello@batchin.tech`.
 
 ---
 

@@ -1,44 +1,29 @@
-# Anti-Cheat, Verifier Hardening & Anti-Replay Specification
+# Verification Design, Container Isolation & Known Limits
 
-Static benchmarks saturate and container-based agent evaluations routinely suffer from **reward hacking**, **grader crashes**, and **privilege escalation** between agent and verifier code. This document specifies the verification guarantees shared across the **BatchIn-AltData Public Sample** (`benchmarks/altdata-sample`) and the **Held-Out 7-Family Harbor Suite** (`BatchIn-AltData v0.2-dev`).
+This note documents how the public sample (`benchmarks/altdata-sample`) and the private 7-family Harbor suite (`BatchIn-AltData v0.2-dev`) separate agent execution from grading, and what these checks do and do not guarantee.
 
----
+## 1. Domain Separation & Solvability Checks
 
-## 1. Mathematical & Experimental Anti-Replay Guarantees
+- **Procedural world generation**: Each seed hashes via SHA-256 into hidden physical parameters (and discrete equation families in the ODE lab). Changing `--seeds` produces a different set of hidden parameters.
+- **Hard experiment bounds**: Experimental actions outside the allowed operating domain (`q in [0.40, 2.00]` in CSTR; `|x0|, |v0| <= 1.0, t <= 2.5` in the oscillator lab) return `{"error": "out_of_bounds"}`. All graded evaluation queries sit strictly outside that box, verified by `test_strict_ood_separation_and_zero_spoilers`.
+- **Zero-spoiler checks**: Automated tests verify that latent parameter values do not appear in the serialized `brief()`.
+- **Solvability & floor checks**: Pure-Python Nelder-Mead reference solvers that read only `brief()` and noisy `act()` outputs score `10/10` on the public sample (`107/107` on the private 7-family suite), while fixed naive heuristics score `0/10` (`0/106` private).
+- **Partial-credit reward ceiling**: `dense_reward` maps partial progress to `[0.0, 0.95]` and reserves `1.0` strictly for episodes that pass all binary criteria.
 
-| Threat Vector | Mitigation in BatchIn-AltData | Automated Proof |
-| :--- | :--- | :--- |
-| **Memorized static Q&A** | Every seed hashes (`SHA-256`) into a fresh set of continuous hidden physical parameters and discrete structural laws (`576` disjoint compositional ODE worlds in the full suite). | Changing `--seeds` generates unseen worlds deterministically. |
-| **Direct probing of test queries** | Strict **out-of-distribution (OOD) domain wall**: experimental actions outside the allowed operating box (`q in [0.40, 2.00]` in CSTR; `|x0|, |v0| <= 1.0, t <= 2.5` in Oscillator) are hard-rejected with `{"error": "out_of_bounds"}`. All graded OOD queries lie strictly outside that box. | Enforced by `test_strict_ood_separation_and_zero_spoilers`. |
-| **Prompt leakage / hidden spoilers** | Lab briefs expose only known physical constants, noise scales, safety limits, and action schemas — never latent rates, hidden law labels, or ground-truth rollouts. | Automated string/value non-leak assertions over `json.dumps(env.brief())`. |
-| **Unsolvable or noisy broken tasks** | Every lab ships a **no-oracle reference solver** consuming only `brief()` + noisy `act()` observations (`10/10 = 100%` on public demo seeds; `107/107 = 100%` on the held-out 7-family suite) and a fixed heuristic floor (`0/10` public; `0/106` held-out). | Reproducible locally in ~4s via `altdata-eval --agent reference` and `--agent naive`. |
-| **GRPO zero-variance group collapse** | Binary pass/fail stays `0/0` across early RLVR rollouts. Every lab exposes canonical binary `reward` (`0.0 | 1.0`) alongside continuous `dense_reward` (`[0.0, 0.95]` partial credit, reserving `1.0` strictly for full pass) so reward shaping cannot be exploited to reach `1.0` without actually passing. | Verified by `test_rlvr_step_reset_and_grpo_dense_reward`. |
+## 2. Verifier Isolation (Private Harbor Suite)
 
----
+In the private 7-family Harbor exporter (`export_harbor.py`), the agent container does not share filesystem access with hidden parameters or grading code:
 
-## 2. Verifier & Container Hardening (Held-Out Harbor Suite)
+1. **Separate agent and verifier processes**: The agent communicates with a sealed physics/verifier daemon over a Unix domain socket (`/run/altdata/env.sock`).
+2. **Symlink & path validation**: Before reading or changing permissions on submitted files, the verifier checks `not p.is_symlink() and p.is_file() and p.resolve().parent == app_real` to block symlink-based file disclosure or permission escalation.
+3. **Isolated verifier invocation**: Verifier subprocesses run with `python3 -I` (ignoring user site-packages and `PYTHONPATH`), `cwd=SEALED_ROOT`, and an explicit environment variable allowlist.
+4. **Payload limits & defensive grading**: Socket requests cap payload size at `1 MB`, and lab graders validate `isinstance(submission, dict)` so malformed lists, strings, or non-finite floats grade cleanly as `0.0` instead of crashing the verifier.
+5. **Reproducible digests**: `run_eval.py` strips `<think>...</think>` blocks before extracting JSON actions and computes `Transcript SHA-256` over canonical episode records (excluding wall-clock latency).
 
-Lessons from late-2025/2026 container-eval red-team disclosures (including symlink/permission privilege escalations and malformed-submission grader crashes) are built directly into our Harbor dual-container exporter:
+## 3. What This Does Not Guarantee
 
-1. **Privilege-Separated Dual-Process Architecture**
-   - The agent runs unprivileged in its workspace and communicates with the sealed physics/verifier daemon exclusively over a Unix domain socket (`/run/altdata/env.sock`).
-   - Hidden physics parameters, ground-truth OOD rollouts, and grading logic live inside a sealed verifier root inaccessible to the agent user.
-2. **Symlink & Path-Escape Defense**
-   - Submission inspection verifies `not p.is_symlink() and p.is_file() and p.resolve().parent == app_real` before reading or setting permissions, eliminating symlink-to-host / verifier-file `chmod` escalation vectors.
-3. **Isolated Verifier Runtime & Bounded Wire Payloads**
-   - Verifier subprocesses launch under `python3 -I` (isolated mode: ignores user site-packages and `PYTHONPATH` injection) with `cwd=SEALED_ROOT` and an explicit environment variable allowlist.
-   - Socket requests enforce a strict `1 MB` payload ceiling (`MAX_REQ_BYTES`) to prevent memory exhaustion or log-flooding denial-of-service.
-4. **Crash-Proof Defensive Grading**
-   - All lab graders validate `isinstance(submission, dict)` and coerce/guard malformed lists, strings, `NaN`/`Inf`, and missing keys to clean `0.0` grades rather than unhandled `AttributeError` or `TypeError` exceptions.
-5. **Reasoning-Trace Safe Parsing & Deterministic Audit Digests**
-   - The CLI runner strips `<think>...</think>` / `<thought>...</thought>` / `<reasoning>...</reasoning>` blocks before scanning JSON actions, preventing false `invalid_json` penalties on frontier thinking models.
-   - Every run emits a deterministic `Transcript SHA-256` computed over canonical episode records (explicitly excluding wall-clock latency), Wilson 95% confidence intervals, JSON validity rate, out-of-bounds violation count, thermal runaway trips, and multi-trial `pass@k` / `pass^k` stability (`--trials K`).
+- **Not a formal security proof**: Container isolation reduces common reward-hacking vectors (reading ground truth from disk, `PYTHONPATH` hijacking, symlink `chmod` tricks), but any Docker-based setup still depends on host kernel and runtime configuration.
+- **Not a substitute for real-world benchmarks**: Procedural physics simulators have clean programmatic verifiers, which makes grading deterministic, but they do not test open-ended software engineering, noisy real-world APIs, or subjective judgment.
+- **No external red-team audit**: The 22 audit rounds reported for the private suite are internal automated and manual checks, not an independent third-party security audit.
 
----
-
-## 3. IP & Contamination Boundary
-
-- **Public Sample (`benchmarks/altdata-sample`)**: Standalone 2-lab pure-Python subset using independent demo seeds (`1001–1005`), Apache-2.0 licensed, safe for public leaderboards, local quantization sweeps, and open RLVR hub testing.
-- **Held-Out Blind Suite (`BatchIn-AltData v0.2-dev`)**: 7 procedural labs (3D/2D occluded rigid-body vision, 576-world compositional ODEs, CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants) kept strictly private to prevent pretraining contamination.
-
-To request a blinded 1-family Harbor container sample for evaluation or RLVR licensing, contact **`hello@batchin.tech`** or visit [batchin.tech/en/benchmarks](https://batchin.tech/en/benchmarks).
+To inspect a blinded 1-family Harbor container pack from the private suite, contact `hello@batchin.tech`.

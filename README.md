@@ -13,11 +13,15 @@
 ### Verifiable Open-Source Model Gateway · OpenAI & Anthropic Dual-Protocol API · VaaS Execution Receipts
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=for-the-badge)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
+[![Glama MCP Score](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://api.batchin.tech/openapi.json)
-[![TypeScript 7](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](package.json)
 
-[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**AltData Benchmarks (Preview)**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
+<a href="https://glama.ai/mcp/servers/aw3703/batchin-public">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/aw3703/batchin-public/badges/card.svg" alt="BatchIn MCP server" />
+</a>
+
+[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**Glama MCP Inspector**](https://glama.ai/mcp/servers/aw3703/batchin-public) · [**AltData Benchmarks**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
 
 </div>
 

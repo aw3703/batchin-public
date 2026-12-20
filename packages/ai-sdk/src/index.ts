@@ -4,10 +4,13 @@
  */
 
 export type BatchInModelId =
+  | "kimi-k3.1-pro"
+  | "minimax-m4"
+  | "glm-5.4"
   | "deepseek-v4-pro"
   | "deepseek-v4.1-flash"
   | "qwen3.8-max"
-  | "hy4-preview"
+  | "qwen3.8-flash"
   | "glm-5.3"
   | "glm-5.3-flash"
   | "kimi-k3"

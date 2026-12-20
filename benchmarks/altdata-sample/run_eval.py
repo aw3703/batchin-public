@@ -4,6 +4,11 @@
 Zero external dependencies (Python 3.10+ stdlib only). Works with built-in
 `reference` (no-oracle) and `naive` agents, or any OpenAI-/Anthropic-compatible
 LLM endpoint (Ollama, vLLM, OpenRouter, DeepSeek, BatchIn, OpenAI, Anthropic).
+
+Outputs binary pass rates with Wilson 95% CIs, continuous GRPO `dense_reward`,
+quantization/tool-call diagnostics (JSON validity, out-of-bounds violations,
+390 K runaway trips, token & latency Pareto metrics), multi-trial `pass@k` /
+`pass^k` reliability (`--trials K`), and a deterministic `Transcript SHA-256`.
 """
 
 from __future__ import annotations
@@ -14,21 +19,34 @@ import json
 import math
 import os
 import re
-import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-from envs import (
-    PUBLIC_DEMO_SEEDS,
-    CstrKineticsEnv,
-    NonlinearOscillatorOodEnv,
-    solve_cstr_naive,
-    solve_cstr_reference,
-    solve_ode_naive,
-    solve_ode_reference,
-)
+try:
+    from .envs import (
+        PUBLIC_DEMO_SEEDS,
+        CstrKineticsEnv,
+        NonlinearOscillatorOodEnv,
+        grpo_group_stats,
+        solve_cstr_naive,
+        solve_cstr_reference,
+        solve_ode_naive,
+        solve_ode_reference,
+    )
+except ImportError:
+    from envs import (
+        PUBLIC_DEMO_SEEDS,
+        CstrKineticsEnv,
+        NonlinearOscillatorOodEnv,
+        grpo_group_stats,
+        solve_cstr_naive,
+        solve_cstr_reference,
+        solve_ode_naive,
+        solve_ode_reference,
+    )
 
 SYSTEM_PROMPT = (
     "You are an autonomous physicist and control engineer. You interact with a stateful "
@@ -37,6 +55,12 @@ SYSTEM_PROMPT = (
     "in the lab brief. Use your experimental budget to infer the hidden physical parameters "
     "first, then issue action='submit' with your final predictions."
 )
+
+_THINK_BLOCK_RE = re.compile(
+    r"<(?:think|thought|reasoning)\b[^>]*>[\s\S]*?</(?:think|thought|reasoning)>",
+    re.IGNORECASE,
+)
+_FENCED_JSON_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)\s*```", re.IGNORECASE)
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -49,19 +73,64 @@ def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, center - half), min(1.0, center + half))
 
 
+def _scan_json_dicts(text: str) -> list[dict[str, Any]]:
+    decoder = json.JSONDecoder()
+    objs: list[dict[str, Any]] = []
+    idx = 0
+    n = len(text)
+    while idx < n:
+        pos = text.find("{", idx)
+        if pos == -1:
+            break
+        try:
+            parsed, end = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError:
+            idx = pos + 1
+            continue
+        if isinstance(parsed, dict):
+            objs.append(parsed)
+        idx = max(pos + 1, end)
+    return objs
+
+
 def _extract_json_object(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", cleaned)
-    if fence:
-        cleaned = fence.group(1)
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        cleaned = cleaned[start : end + 1]
-    obj = json.loads(cleaned)
-    if not isinstance(obj, dict):
-        raise ValueError("Expected JSON object")
-    return obj
+    """Extract the final JSON action object, safely ignoring <think>...</think> traces."""
+    stripped = _THINK_BLOCK_RE.sub("", text).strip()
+    # Handle truncated unclosed closing tag if a model emitted `...</think>{...}`
+    if "</think>" in stripped.lower():
+        stripped = re.split(r"</think>", stripped, flags=re.IGNORECASE)[-1].strip()
+
+    candidates: list[dict[str, Any]] = []
+    fences = _FENCED_JSON_RE.findall(stripped)
+    for block in reversed(fences):
+        block = block.strip()
+        try:
+            obj = json.loads(block)
+            if isinstance(obj, dict):
+                candidates.append(obj)
+                break
+        except json.JSONDecodeError:
+            found = _scan_json_dicts(block)
+            if found:
+                candidates.extend(found)
+                break
+
+    if not candidates:
+        candidates = _scan_json_dicts(stripped)
+
+    if not candidates:
+        raise ValueError("No valid JSON object found in model output")
+
+    action_candidates = [obj for obj in candidates if "action" in obj]
+    return action_candidates[-1] if action_candidates else candidates[-1]
+
+
+def _extract_token_counts(usage: Any) -> tuple[int, int]:
+    if not isinstance(usage, dict):
+        return (0, 0)
+    prompt_tok = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+    completion_tok = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+    return (max(0, prompt_tok), max(0, completion_tok))
 
 
 def _call_openai(
@@ -71,12 +140,20 @@ def _call_openai(
     base_url: str,
     api_key: str,
     temperature: float,
+    max_tokens: int,
     zdr: bool,
     timeout: int,
 ) -> tuple[str, dict[str, Any]]:
     url = base_url.rstrip("/") + "/chat/completions"
-    body = json.dumps({"model": model, "messages": messages, "temperature": temperature}).encode("utf-8")
-    headers = {"Content-Type": "application/json", "User-Agent": "batchin-altdata-sample/1.0"}
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+    ).encode("utf-8")
+    headers = {"Content-Type": "application/json", "User-Agent": "batchin-altdata-sample/1.2"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     if zdr:
@@ -99,6 +176,7 @@ def _call_anthropic(
     base_url: str,
     api_key: str,
     temperature: float,
+    max_tokens: int,
     zdr: bool,
     timeout: int,
 ) -> tuple[str, dict[str, Any]]:
@@ -109,7 +187,7 @@ def _call_anthropic(
         {
             "model": model,
             "system": SYSTEM_PROMPT,
-            "max_tokens": 2048,
+            "max_tokens": max_tokens,
             "temperature": temperature,
             "messages": messages,
         }
@@ -118,7 +196,7 @@ def _call_anthropic(
         "Content-Type": "application/json",
         "x-api-key": api_key,
         "anthropic-version": "2023-06-01",
-        "User-Agent": "batchin-altdata-sample/1.0",
+        "User-Agent": "batchin-altdata-sample/1.2",
     }
     if zdr:
         headers["x-batchin-zdr"] = "true"
@@ -152,6 +230,7 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
                     base_url=args.base_url,
                     api_key=args.api_key,
                     temperature=args.temperature,
+                    max_tokens=args.max_tokens,
                     zdr=args.zdr,
                     timeout=args.timeout,
                 )
@@ -162,6 +241,7 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
                     base_url=args.base_url,
                     api_key=args.api_key,
                     temperature=args.temperature,
+                    max_tokens=args.max_tokens,
                     zdr=args.zdr,
                     timeout=args.timeout,
                 )
@@ -189,10 +269,136 @@ def run_llm_episode(env: Any, args: argparse.Namespace) -> tuple[dict[str, Any],
     return {"error": "no_submission_within_turn_limit"}, transcript
 
 
-def main() -> int:
+def compute_episode_diagnostics(
+    grade: dict[str, Any],
+    transcript: list[dict[str, Any]],
+    *,
+    is_llm: bool,
+    elapsed_ms: float,
+) -> dict[str, Any]:
+    json_total = 0
+    json_invalid = 0
+    oob_violations = 0
+    prompt_tokens = 0
+    completion_tokens = 0
+    tripped = bool(grade.get("tripped"))
+
+    for entry in transcript:
+        if not isinstance(entry, dict):
+            continue
+        obs = entry.get("observation") if isinstance(entry.get("observation"), dict) else entry
+        if isinstance(obs, dict):
+            if obs.get("error") == "out_of_bounds":
+                oob_violations += 1
+            if obs.get("error") == "invalid_json":
+                json_invalid += 1
+            if obs.get("tripped") is True:
+                tripped = True
+        if is_llm and ("action" in entry or "raw_reply" in entry):
+            json_total += 1
+        meta = entry.get("meta")
+        if isinstance(meta, dict):
+            pt, ct = _extract_token_counts(meta.get("usage"))
+            prompt_tokens += pt
+            completion_tokens += ct
+
+    return {
+        "dense_reward": round(float(grade.get("dense_reward", 0.0)), 6),
+        "turns": len(transcript),
+        "json_total": json_total,
+        "json_invalid": json_invalid,
+        "oob_violations": oob_violations,
+        "tripped": tripped,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": prompt_tokens + completion_tokens,
+        "elapsed_ms": round(elapsed_ms, 2),
+    }
+
+
+def compute_multi_trial_reliability(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute pass@1, pass@K, pass^K, and GRPO group-collapse rates across tasks."""
+    grouped: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for rec in records:
+        grouped.setdefault((rec["lab_id"], rec["seed"]), []).append(rec)
+
+    task_count = len(grouped)
+    if task_count == 0:
+        return {
+            "tasks": 0,
+            "trials_per_task": 0,
+            "pass_at_1": 0.0,
+            "pass_at_k": 0.0,
+            "pass_power_k": 0.0,
+            "binary_collapse_rate": 1.0,
+            "dense_collapse_rate": 1.0,
+        }
+
+    trials_k = max(len(v) for v in grouped.values())
+    pass_at_1_vals: list[float] = []
+    pass_at_k_hits = 0
+    pass_power_k_hits = 0
+    binary_collapsed = 0
+    dense_collapsed = 0
+
+    for recs in grouped.values():
+        grades = [r["grade"] for r in recs]
+        passed_flags = [bool(g.get("passed")) for g in grades]
+        pass_at_1_vals.append(sum(1 for f in passed_flags if f) / len(passed_flags))
+        if any(passed_flags):
+            pass_at_k_hits += 1
+        if all(passed_flags):
+            pass_power_k_hits += 1
+        stats = grpo_group_stats(grades)
+        if stats["binary_group_collapsed"]:
+            binary_collapsed += 1
+        if stats["dense_group_collapsed"]:
+            dense_collapsed += 1
+
+    return {
+        "tasks": task_count,
+        "trials_per_task": trials_k,
+        "pass_at_1": round(sum(pass_at_1_vals) / task_count, 6),
+        "pass_at_k": round(pass_at_k_hits / task_count, 6),
+        "pass_power_k": round(pass_power_k_hits / task_count, 6),
+        "binary_collapse_rate": round(binary_collapsed / task_count, 6),
+        "dense_collapse_rate": round(dense_collapsed / task_count, 6),
+    }
+
+
+def _aggregate_metrics(recs: list[dict[str, Any]]) -> dict[str, Any]:
+    n = len(recs)
+    k = sum(1 for r in recs if r["grade"]["passed"])
+    lo, hi = wilson_ci(k, n)
+    dense_avg = sum(r["diagnostics"]["dense_reward"] for r in recs) / n if n else 0.0
+    json_total = sum(r["diagnostics"]["json_total"] for r in recs)
+    json_invalid = sum(r["diagnostics"]["json_invalid"] for r in recs)
+    json_valid_rate = (
+        100.0 * (json_total - json_invalid) / json_total if json_total > 0 else None
+    )
+    oob = sum(r["diagnostics"]["oob_violations"] for r in recs)
+    trips = sum(1 for r in recs if r["diagnostics"]["tripped"])
+    avg_tok = sum(r["diagnostics"]["total_tokens"] for r in recs) / n if n else 0.0
+    avg_ms = sum(r["diagnostics"]["elapsed_ms"] for r in recs) / n if n else 0.0
+    return {
+        "passed": k,
+        "total": n,
+        "pass_rate": round(k / n, 6) if n else 0.0,
+        "wilson_ci_95": [round(lo, 6), round(hi, 6)],
+        "dense_reward_mean": round(dense_avg, 4),
+        "json_valid_pct": round(json_valid_rate, 1) if json_valid_rate is not None else None,
+        "oob_violations": oob,
+        "thermal_trips": trips,
+        "avg_tokens": round(avg_tok, 1),
+        "avg_latency_ms": round(avg_ms, 1),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run BatchIn-AltData Public Sample benchmarks.")
     parser.add_argument("--lab", choices=["all", "cstr", "ode"], default="all")
     parser.add_argument("--seeds", default=",".join(str(s) for s in PUBLIC_DEMO_SEEDS))
+    parser.add_argument("--trials", type=int, default=1, help="Number of trials per (lab, seed) for pass@k / pass^k")
     parser.add_argument("--agent", choices=["reference", "naive", "openai", "anthropic"], default="reference")
     parser.add_argument("--model", default=os.environ.get("ALTDATA_MODEL", "deepseek-v4.1-flash"))
     parser.add_argument(
@@ -201,68 +407,114 @@ def main() -> int:
     )
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY") or "")
     parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--zdr", action="store_true", help="Send x-batchin-zdr: true header")
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--out", default="", help="Optional JSONL path to write episode transcripts")
-    args = parser.parse_args()
+    parser.add_argument("--json-summary", default="", help="Optional JSON path to write aggregated summary metrics")
+    args = parser.parse_args(argv)
+
+    if args.trials < 1:
+        parser.error("--trials must be >= 1")
 
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     labs = ["cstr", "ode"] if args.lab == "all" else [args.lab]
+    is_llm = args.agent in ("openai", "anthropic")
     records: list[dict[str, Any]] = []
+    canonical_for_hash: list[dict[str, Any]] = []
 
     for lab in labs:
         for seed in seeds:
-            if lab == "cstr":
-                env = CstrKineticsEnv(seed)
-                if args.agent == "reference":
-                    sub, transcript = solve_cstr_reference(env), list(env.history)
-                elif args.agent == "naive":
-                    sub, transcript = solve_cstr_naive(env), list(env.history)
+            for trial in range(1, args.trials + 1):
+                t0 = time.perf_counter()
+                if lab == "cstr":
+                    env = CstrKineticsEnv(seed)
+                    if args.agent == "reference":
+                        sub, transcript = solve_cstr_reference(env), list(env.history)
+                    elif args.agent == "naive":
+                        sub, transcript = solve_cstr_naive(env), list(env.history)
+                    else:
+                        sub, transcript = run_llm_episode(env, args)
                 else:
-                    sub, transcript = run_llm_episode(env, args)
-            else:
-                env = NonlinearOscillatorOodEnv(seed)
-                if args.agent == "reference":
-                    sub, transcript = solve_ode_reference(env), list(env.history)
-                elif args.agent == "naive":
-                    sub, transcript = solve_ode_naive(env), list(env.history)
-                else:
-                    sub, transcript = run_llm_episode(env, args)
+                    env = NonlinearOscillatorOodEnv(seed)
+                    if args.agent == "reference":
+                        sub, transcript = solve_ode_reference(env), list(env.history)
+                    elif args.agent == "naive":
+                        sub, transcript = solve_ode_naive(env), list(env.history)
+                    else:
+                        sub, transcript = run_llm_episode(env, args)
 
-            grade = env.grade(sub)
-            rec = {
-                "lab_id": env.lab_id,
-                "seed": seed,
-                "agent": args.agent,
-                "model": args.model if args.agent in ("openai", "anthropic") else args.agent,
-                "grade": grade,
-                "submission": sub,
-                "transcript": transcript,
-            }
-            records.append(rec)
-            status = "PASS" if grade["passed"] else "FAIL"
-            detail = (
-                f"dCA={grade.get('stabilization_err_CA')} dT={grade.get('stabilization_err_T')} trip={grade.get('tripped')}"
-                if lab == "cstr"
-                else f"fam_ok={grade.get('family_match')} rmse={grade.get('ood_rmse')}"
-            )
-            print(f"[{status}] {env.lab_id:25s} seed={seed}  {detail}")
+                grade = env.grade(sub)
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                diag = compute_episode_diagnostics(grade, transcript, is_llm=is_llm, elapsed_ms=elapsed_ms)
 
-    print("\n| Lab | Passed | Rate | Wilson 95% CI |")
-    print("| :--- | :---: | :---: | :---: |")
-    total_pass = 0
+                canonical = {
+                    "lab_id": env.lab_id,
+                    "seed": seed,
+                    "agent": args.agent,
+                    "model": args.model if is_llm else args.agent,
+                    "grade": grade,
+                    "submission": sub,
+                    "transcript": transcript,
+                }
+                if args.trials > 1:
+                    canonical["trial"] = trial
+                canonical_for_hash.append(canonical)
+
+                rec = {**canonical, "trial": trial, "diagnostics": diag}
+                records.append(rec)
+
+                status = "PASS" if grade["passed"] else "FAIL"
+                trial_tag = f" t={trial}/{args.trials}" if args.trials > 1 else ""
+                detail = (
+                    f"dCA={grade.get('stabilization_err_CA')} dT={grade.get('stabilization_err_T')} "
+                    f"trip={grade.get('tripped')} dense={diag['dense_reward']:.3f}"
+                    if lab == "cstr"
+                    else f"fam_ok={grade.get('family_match')} rmse={grade.get('ood_rmse')} "
+                    f"dense={diag['dense_reward']:.3f}"
+                )
+                print(f"[{status}] {env.lab_id:25s} seed={seed}{trial_tag}  {detail}")
+
+    print("\n| Lab | Passed | Rate | Wilson 95% CI | Dense | JSON OK | OOB | Trips | Avg Tok | Avg ms |")
+    print("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
+
+    by_lab: dict[str, dict[str, Any]] = {}
     for lab_id in sorted({r["lab_id"] for r in records}):
         sub_recs = [r for r in records if r["lab_id"] == lab_id]
-        k = sum(1 for r in sub_recs if r["grade"]["passed"])
-        n = len(sub_recs)
-        total_pass += k
-        lo, hi = wilson_ci(k, n)
-        print(f"| `{lab_id}` | {k}/{n} | {100.0 * k / n:5.1f}% | [{100 * lo:.1f}%, {100 * hi:.1f}%] |")
+        m = _aggregate_metrics(sub_recs)
+        by_lab[lab_id] = m
+        json_str = f"{m['json_valid_pct']:.1f}%" if m["json_valid_pct"] is not None else "n/a"
+        tok_str = f"{m['avg_tokens']:.0f}" if m["avg_tokens"] > 0 else "0"
+        print(
+            f"| `{lab_id}` | {m['passed']}/{m['total']} | {100.0 * m['pass_rate']:5.1f}% | "
+            f"[{100 * m['wilson_ci_95'][0]:.1f}%, {100 * m['wilson_ci_95'][1]:.1f}%] | "
+            f"{m['dense_reward_mean']:.3f} | {json_str} | {m['oob_violations']} | "
+            f"{m['thermal_trips']} | {tok_str} | {m['avg_latency_ms']:.0f} |"
+        )
 
-    lo, hi = wilson_ci(total_pass, len(records))
-    print(f"| **Total** | **{total_pass}/{len(records)}** | **{100.0 * total_pass / len(records):5.1f}%** | [{100 * lo:.1f}%, {100 * hi:.1f}%] |")
+    overall = _aggregate_metrics(records)
+    json_str = f"{overall['json_valid_pct']:.1f}%" if overall["json_valid_pct"] is not None else "n/a"
+    tok_str = f"{overall['avg_tokens']:.0f}" if overall["avg_tokens"] > 0 else "0"
+    print(
+        f"| **Total** | **{overall['passed']}/{overall['total']}** | **{100.0 * overall['pass_rate']:5.1f}%** | "
+        f"[{100 * overall['wilson_ci_95'][0]:.1f}%, {100 * overall['wilson_ci_95'][1]:.1f}%] | "
+        f"**{overall['dense_reward_mean']:.3f}** | {json_str} | {overall['oob_violations']} | "
+        f"{overall['thermal_trips']} | {tok_str} | {overall['avg_latency_ms']:.0f} |"
+    )
 
-    digest = hashlib.sha256(json.dumps(records, sort_keys=True).encode("utf-8")).hexdigest()
+    reliability: dict[str, Any] | None = None
+    if args.trials > 1:
+        reliability = compute_multi_trial_reliability(records)
+        print(
+            f"\nMulti-Trial Reliability (K={reliability['trials_per_task']}, tasks={reliability['tasks']}): "
+            f"pass@1={100.0 * reliability['pass_at_1']:.1f}% · "
+            f"pass@{reliability['trials_per_task']}={100.0 * reliability['pass_at_k']:.1f}% · "
+            f"pass^{reliability['trials_per_task']}={100.0 * reliability['pass_power_k']:.1f}% · "
+            f"GRPO binary-collapse={100.0 * reliability['binary_collapse_rate']:.1f}% · "
+            f"dense-collapse={100.0 * reliability['dense_collapse_rate']:.1f}%"
+        )
+
+    digest = hashlib.sha256(json.dumps(canonical_for_hash, sort_keys=True).encode("utf-8")).hexdigest()
     print(f"\nTranscript SHA-256: `sha256:{digest}`")
 
     if args.out:
@@ -272,6 +524,22 @@ def main() -> int:
             for rec in records:
                 fh.write(json.dumps(rec, sort_keys=True) + "\n")
         print(f"Saved {len(records)} episodes to {out_path}")
+
+    if args.json_summary:
+        summary_payload = {
+            "agent": args.agent,
+            "model": args.model if is_llm else args.agent,
+            "seeds": seeds,
+            "trials": args.trials,
+            "overall": overall,
+            "by_lab": by_lab,
+            "reliability": reliability,
+            "transcript_sha256": f"sha256:{digest}",
+        }
+        sum_path = Path(args.json_summary)
+        sum_path.parent.mkdir(parents=True, exist_ok=True)
+        sum_path.write_text(json.dumps(summary_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"Saved JSON summary to {sum_path}")
 
     return 0
 

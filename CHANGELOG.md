@@ -2,6 +2,15 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
+## 1.2.1 (2026-12-19)
+
+- Fix reasoning-model `<think>...</think>` JSON extraction in `benchmarks/altdata-sample/run_eval.py` so draft braces inside reasoning traces never cause false `invalid_json` penalties.
+- Upgrade `altdata-eval` summary reporting with quantization & agent diagnostics (`dense_reward` mean, JSON validity %, out-of-bounds violation count, 390 K thermal runaway trips, prompt/completion tokens, latency, `--json-summary`, and multi-trial `--trials K` `pass@k` / `pass^k` / GRPO collapse metrics) while preserving deterministic `Transcript SHA-256` digests.
+- Package `benchmarks/altdata-sample` with a zero-dependency `pyproject.toml` (`batchin-altdata-sample`) for 1-line `uvx` execution (`altdata-eval`) without cloning.
+- Add `benchmarks/altdata-sample/adapters.py` exposing `OpenEnvAdapter` (`reset`/`step`/`state` + JSON wire handler), Prime Intellect `verifiers`-compatible `load_environment()`, and lazy UK AISI `Inspect AI` `altdata_inspect_task()`.
+- Publish [`benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) detailing OOD enforcement and Berkeley-RDI-hardened Harbor dual-container verifier isolation, and elevate AltData RLVR benchmarks to the top of `README.md`.
+- Fix release workflow asset glob (`dist/**/*.whl`, `dist/**/*.tar.gz`) and build `batchin-altdata-sample` distributions alongside SDK/MCP/VaaS packages.
+
 ## 1.2.0 (2026-12-19)
 
 - Add `benchmarks/altdata-sample`: standalone, zero-dependency (Python stdlib) interactive physics & control RLVR evaluation runner (`cstr-kinetics-public`, `compositional-ode-public`) with independent public demo seeds (`1001–1005`), no-oracle reference solver (`10/10`), naive baseline (`0/10`), OpenAI & Anthropic adapters, Wilson 95% CI reporting, and deterministic `Transcript SHA-256` digests.

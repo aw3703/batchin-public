@@ -10,7 +10,7 @@
 
 # BatchIn
 
-### Verifiable Open-Source Model Gateway · OpenAI & Anthropic Dual-Protocol API · VaaS Execution Receipts
+### Anti-Replay Physical-World RLVR Benchmarks · Glama-100% MCP Server · Verifiable Open-Source Model Gateway
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=for-the-badge)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![Glama MCP Score](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
@@ -21,9 +21,33 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/aw3703/batchin-public/badges/card.svg" alt="BatchIn MCP server" />
 </a>
 
-[**Cloud Console**](https://batchin.tech) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**Glama MCP Inspector**](https://glama.ai/mcp/servers/aw3703/batchin-public) · [**AltData Benchmarks**](https://batchin.tech/en/benchmarks) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
+[**AltData RLVR Benchmarks**](https://batchin.tech/en/benchmarks) · [**Community Leaderboard**](benchmarks/altdata-sample/LEADERBOARD.md) · [**Anti-Cheat Spec**](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) · [**Glama MCP (100% / TDQS A)**](https://glama.ai/mcp/servers/aw3703/batchin-public) · [**Open-Source Model Catalog**](https://batchin.tech/en/models) · [**Verify VaaS Receipt**](https://batchin.tech/en/verify)
 
 </div>
+
+---
+
+## 4-Second Zero-Clone Quickstart: BatchIn-AltData RLVR & Quantization Eval
+
+Test whether an LLM agent, local quantization (`FP16` vs `FP8` vs `Q4_K_M`), or RLVR policy can infer hidden physical dynamics and extrapolate strictly out-of-distribution—**zero dependencies, zero API key, zero Docker required**:
+
+```bash
+# 1. Run with 1 command via uvx (no git clone needed):
+uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
+  altdata-eval --agent reference   # 10/10 (100.0%, dense=1.000) no-oracle solvable
+
+uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
+  altdata-eval --agent naive       # 0/10  (0.0%,   dense=0.423) baseline floor
+
+# 2. Catch local Ollama / vLLM quantization degradation (JSON OK %, OOB errors, 390K trips, pass@k / pass^k):
+uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
+  altdata-eval --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest --trials 3
+```
+
+- **Public Sample ([`benchmarks/altdata-sample`](benchmarks/altdata-sample), Apache-2.0)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) on independent demo seeds (`1001–1005`), reasoning-trace (`<think>`) safe JSON parser, Wilson 95% CIs, deterministic `Transcript SHA-256`, `pass@k` / `pass^k`, and built-in adapters for **Meta/HF `OpenEnv`**, **Prime Intellect `verifiers` (`load_environment`)**, and **UK AISI `Inspect AI` (`altdata_inspect_task`)** ([`adapters.py`](benchmarks/altdata-sample/adapters.py)).
+- **Anti-Cheat & Container Hardening**: Read [`ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md) for our OOD domain wall, zero-spoiler tests, and Berkeley-RDI-hardened Harbor dual-container verifier isolation.
+- **Held-Out 7-Family Suite (`BatchIn-AltData v0.2-dev`)**: 3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive floor. Request a blinded 1-family Harbor evaluation pack via [`batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) or `hello@batchin.tech`.
+- **Community Leaderboard**: Submit verified model or quantization scores via [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md), [Discussion #17](https://github.com/aw3703/batchin-public/discussions/17), or the [1-click Benchmark Result Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).
 
 ---
 
@@ -83,28 +107,11 @@ print(resp.choices[0].message.content)
 
 ---
 
-## BatchIn-AltData Physical-World Benchmark (`v0.2-dev Preview`)
-
-Run the **standalone, zero-dependency public sample** ([`benchmarks/altdata-sample`](benchmarks/altdata-sample)) locally in ~4 seconds—**no API key or signup required**:
-
-```bash
-python3 benchmarks/altdata-sample/run_eval.py --agent reference  # 10/10 (100.0%) no-oracle solvable
-python3 benchmarks/altdata-sample/run_eval.py --agent naive      # 0/10 (0.0%) baseline floor
-# Or point at Ollama, vLLM, OpenRouter, DeepSeek, or BatchIn:
-python3 benchmarks/altdata-sample/run_eval.py --agent openai --base-url http://localhost:11434/v1 --model qwen3.8:latest
-```
-
-- **Public Sample (`benchmarks/altdata-sample`)**: 2 pure-Python interactive labs (`cstr-kinetics-public`, `compositional-ode-public`) using independent demo seeds (`1001–1005`) with strict OOD evaluation separation, Wilson 95% CI reporting, SHA-256 transcript digests, and a Gymnasium / `verifiers`-style `AltDataSampleRLVREnv` exposing both canonical binary rewards and smooth `dense_reward` (`grpo_group_stats()`) to prevent GRPO zero-variance collapse.
-- **Community Leaderboard**: Compare open-weight checkpoints, local quantizations (`FP16` / `FP8` / `Q4`), and custom agent harnesses in [`benchmarks/altdata-sample/LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md) or via the 1-click [Benchmark Result Issue Form](https://github.com/aw3703/batchin-public/issues/new?template=benchmark-result.yml).
-- **Full Held-Out Suite (`v0.2-dev Preview`)**: 7 procedural first-principles labs (3D/2D occluded rigid-body vision, 576-world SHA-256 disjoint compositional ODEs, catalytic CSTR dual-control, noncanonical sheath mechanics, opaque reactor & fluid-thermal industrial plants) · `107/107 (100%)` no-oracle solvable · `0/106 (0%)` naive baseline · Harbor privilege-separated dual-container isolation.
-- **Live Preview & API**: [`https://batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) · [`GET https://api.batchin.tech/v1/benchmarks/altdata`](https://api.batchin.tech/v1/benchmarks/altdata)
-
----
-
 ## Packages in This Monorepo
 
 | Package | Path | Description |
 | :--- | :--- | :--- |
+| AltData RLVR Sample | [`benchmarks/altdata-sample`](benchmarks/altdata-sample) | Zero-dependency OOD physics/control eval & `OpenEnv`/`verifiers`/`Inspect AI` adapters (`altdata-eval`) |
 | TypeScript SDK | [`packages/sdk-ts`](packages/sdk-ts) | Typed OpenAI-compatible BatchIn client |
 | Python SDK | [`packages/sdk-python`](packages/sdk-python) | Async/sync Python client for BatchIn |
 | Vercel AI SDK Provider | [`packages/ai-sdk`](packages/ai-sdk) | Drop-in provider for Vercel AI SDK |

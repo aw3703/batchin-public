@@ -749,6 +749,17 @@ class AltDataSampleRLVREnv:
         self.turns = 0
         return {"brief": self._env.brief(), "turns": 0}
 
+    def state(self) -> dict[str, Any]:
+        """Return read-only episode metadata (OpenEnv-style state inspection)."""
+        return {
+            "lab": self.lab,
+            "lab_id": self._env.lab_id if self._env is not None else None,
+            "seed": self.seed,
+            "turns": self.turns,
+            "done": self.done,
+            "max_actions": self._env.max_actions if self._env is not None else None,
+        }
+
     def step(self, action: dict[str, Any]) -> tuple[dict[str, Any], float, bool, dict[str, Any]]:
         if self._env is None:
             raise RuntimeError("Call reset() before step().")

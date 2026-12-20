@@ -34,10 +34,13 @@ jobs:
       - run: python -m build packages/sdk-python
       - run: python -m build packages/vaas-sdk-python
       - run: python -m build packages/mcp-server
+      - run: python -m build benchmarks/altdata-sample
       - uses: actions/upload-artifact@v7
         with:
           name: python-distributions
-          path: packages/*/dist/*
+          path: |
+            packages/*/dist/*
+            benchmarks/altdata-sample/dist/*
 
   publish-npm:
     if: ${{ vars.ENABLE_NPM_PUBLISH == 'true' }}

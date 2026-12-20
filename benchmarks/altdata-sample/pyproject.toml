@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "batchin-altdata-sample"
+version = "1.2.1"
+description = "Zero-dependency anti-replay physical-world RLVR & quantization evaluation harness (public 2-lab sample)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "BatchIn" }]
+keywords = ["rlvr", "grpo", "llm-benchmark", "evals", "openenv", "verifiers", "inspect-ai", "quantization"]
+dependencies = []
+
+[project.optional-dependencies]
+inspect = ["inspect-ai>=0.3"]
+verifiers = ["verifiers>=0.1"]
+
+[project.scripts]
+altdata-eval = "batchin_altdata_sample.run_eval:main"
+
+[project.urls]
+Homepage = "https://batchin.tech/en/benchmarks"
+Repository = "https://github.com/aw3703/batchin-public"
+Leaderboard = "https://github.com/aw3703/batchin-public/blob/main/benchmarks/altdata-sample/LEADERBOARD.md"
+
+[tool.setuptools]
+packages = ["batchin_altdata_sample"]
+
+[tool.setuptools.package-dir]
+batchin_altdata_sample = "."

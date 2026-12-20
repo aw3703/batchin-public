@@ -2,9 +2,10 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
-## Unreleased
+## 1.2.3 (2026-12-19)
 
 - Add optional zero-dependency restricted Python/math scratchpad mode (`--with-python`, `--max-python-calls`, `--python-timeout`) to `benchmarks/altdata-sample/run_eval.py`: executes model code in an isolated `python3 -I` subprocess with empty temp cwd, stripped env, AST import/dunder validation, safe stdlib math allowlist, and output/timeout caps without consuming lab experiment budget.
+- Refine `README.md`, `LEADERBOARD.md`, and `ANTI_CHEAT_SECURITY.md` with neutral technical tone, explicit known limitations (`n = 10` overlapping CIs, token-cost warning, pure-text vs `--with-python` caveat), and complete-run pilot reporting (moving partial `gpt-6.2-sol` timeout run to a footnote).
 
 ## 1.2.2 (2026-12-19)
 

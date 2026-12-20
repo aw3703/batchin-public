@@ -46,16 +46,17 @@ uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks
 ```
 
 - **What is included**: Strict out-of-distribution (OOD) experiment bounds, reasoning-trace (`<think>`) JSON extraction, SSE streaming, `--concurrency`, `--trials K` (`pass@k` / `pass^k`), Wilson 95% CIs, deterministic `Transcript SHA-256`, and zero-dependency adapters in [`adapters.py`](benchmarks/altdata-sample/adapters.py) for `OpenEnv`, Prime Intellect `verifiers` (`load_environment`), and UK AISI `Inspect AI`.
-- **Initial Pilot Runs (`n = 10`, plain JSON loop, no Python interpreter)** — full notes, confidence intervals, and caveats in [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md):
+- **Initial Pilot Runs (`n = 10`, complete 10/10 runs, plain JSON loop, no Python interpreter)** — full notes, confidence intervals, and caveats in [`LEADERBOARD.md`](benchmarks/altdata-sample/LEADERBOARD.md):
 
 | Model / Agent | `cstr-kinetics-public` | `compositional-ode-public` | Total | Dense Mean | JSON OK | Avg Tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `reference` (no-oracle Nelder-Mead) | 5/5 (100%) | 5/5 (100%) | 10/10 (100%) | 1.000 | n/a | 0 |
 | `kimi-k3.1-pro` | 3/5 (60%) | 1/5 (20%) | 4/10 (40%) | 0.473 | 95.0% | 142,314 |
-| `gpt-6.2-sol` *(5 upstream 504s)* | 1/5 (20%) | 1/5 (20%) | 2/10 (20%) | 0.360 | 100.0% | 51,724 |
 | `glm-5.4` | 2/5 (40%) | 0/5 (0%) | 2/10 (20%) | 0.253 | 94.9% | 88,887 |
 | `deepseek-v4.1-flash` | 1/5 (20%) | 0/5 (0%) | 1/10 (10%) | 0.382 | 94.4% | 140,816 |
 | `naive` (fixed heuristic) | 0/5 (0%) | 0/5 (0%) | 0/10 (0%) | 0.423 | n/a | 0 |
+
+  *Note: An additional run of `gpt-6.2-sol` completed 5/10 episodes (passing 2/5: CSTR seed `1001` and ODE seed `1003` with `RMSE = 0.00203`; `100%` valid JSON, `51,724` avg tokens) and hit `HTTP 504` timeouts on the remaining 5 episodes during the final submit turn, so it is omitted from the complete-run table above.*
 
 - **Caveats to keep in mind**: `n = 10` has overlapping 95% confidence intervals (pilot check, not a model ranking); pure-text ODE fitting without a Python REPL burns `50K–150K` tokens per episode on reasoning models; and synthetic physics simulators do not replace real software or wet-lab evaluations. See [`benchmarks/altdata-sample/README.md`](benchmarks/altdata-sample/README.md#known-limitations) and [`ANTI_CHEAT_SECURITY.md`](benchmarks/altdata-sample/ANTI_CHEAT_SECURITY.md).
 - **Private 7-Family Harbor Suite (`BatchIn-AltData v0.2-dev`)**: Kept private to reduce training-corpus leakage (7 procedural physics/vision/industrial control labs, `107/107` no-oracle reference, `0/106` naive, Harbor dual-container isolation). Details at [`batchin.tech/en/benchmarks`](https://batchin.tech/en/benchmarks) or `hello@batchin.tech`.

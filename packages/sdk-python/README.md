@@ -8,17 +8,21 @@ Provides an OpenAI-compatible interface, high-availability model routing, real-t
 
 ## Installation
 
+Install directly from this repository (packages are distributed from GitHub source):
+
 ```bash
-pip install batchin
+pip install "git+https://github.com/aw3703/batchin-public.git#subdirectory=packages/sdk-python"
 ```
 
-Or from source:
+Or in a local editable checkout:
 
 ```bash
 git clone https://github.com/aw3703/batchin-public.git
 cd batchin-public/packages/sdk-python
 pip install -e .
 ```
+
+For zero-dependency OpenAI-compatible access without installing the wrapper SDK, you can also use the official `openai` package with `base_url="https://api.batchin.tech/v1"`.
 
 ---
 

@@ -6,14 +6,13 @@ Official command-line interface for the **BatchIn AI Inference Control Plane**.
 
 ## Installation
 
-```bash
-npm install -g @batchin/cli
-```
-
-Or run without installing using `npx`:
+Build and link from this monorepo (packages are distributed from GitHub source):
 
 ```bash
-npx @batchin/cli <command>
+git clone https://github.com/aw3703/batchin-public.git
+cd batchin-public
+npm ci && npm run build
+node packages/cli-ts/dist/index.js --help
 ```
 
 ---

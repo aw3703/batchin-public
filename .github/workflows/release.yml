@@ -24,8 +24,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:ts
-      - run: python -m pip install build
-      - run: python -m pytest
+      - run: npm run compliance
+      - run: python3 benchmarks/altdata-sample/eval.py --mode reference
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install build pytest pytest-asyncio httpx pynacl
+          python -m pip install -e packages/sdk-python -e packages/vaas-sdk-python -e packages/mcp-server
+      - run: python -m pytest -q
       - run: python -m build packages/sdk-python
       - run: python -m build packages/vaas-sdk-python
       - run: python -m build packages/mcp-server
@@ -35,6 +40,7 @@ jobs:
           path: packages/*/dist/*
 
   publish-npm:
+    if: ${{ vars.ENABLE_NPM_PUBLISH == 'true' }}
     needs: verify
     runs-on: ubuntu-latest
     strategy:
@@ -48,9 +54,11 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
       - run: npm ci
+      - run: npm run build
       - run: npm publish --workspace packages/${{ matrix.package }} --access public --provenance
 
   publish-pypi:
+    if: ${{ vars.ENABLE_PYPI_PUBLISH == 'true' }}
     needs: verify
     runs-on: ubuntu-latest
     steps:
@@ -63,10 +71,16 @@ jobs:
           packages-dir: dist
 
   github-release:
-    needs: [publish-npm, publish-pypi]
+    needs: [verify, publish-npm, publish-pypi]
+    if: ${{ always() && needs.verify.result == 'success' && (needs.publish-npm.result == 'success' || needs.publish-npm.result == 'skipped') && (needs.publish-pypi.result == 'success' || needs.publish-pypi.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-distributions
+          path: dist
       - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
+          files: dist/*

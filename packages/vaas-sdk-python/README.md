@@ -8,11 +8,13 @@ Provides cryptographic verification of inference receipts, evidence bundles, Ed2
 
 ## Installation
 
+Install directly from this repository (packages are distributed from GitHub source):
+
 ```bash
-pip install batchin-vaas
+pip install "git+https://github.com/aw3703/batchin-public.git#subdirectory=packages/vaas-sdk-python"
 ```
 
-Or from source:
+Or in a local editable checkout:
 
 ```bash
 git clone https://github.com/aw3703/batchin-public.git

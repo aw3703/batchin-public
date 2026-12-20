@@ -5,7 +5,7 @@
 - **Authors**: BatchIn Architecture Working Group (`architect@batchin.tech`)
 - **Status**: Implemented / Standard
 - **Created**: 2026-04-02
-- **Updated**: 2026-10-03
+- **Updated**: 2026-12-19
 
 ---
 
@@ -67,13 +67,12 @@ Where:
 
 ---
 
-## 3. Benchmark Verification
+## 3. Target Latency Profile & Evaluation Guidance
 
-Empirical results across 50,000 synthetic requests during domestic peak traffic hours (20:00 - 23:00 UTC+8):
+Actual TTFT and tail-latency improvements depend on the configured upstream routes, regional network conditions, and model concurrency. To benchmark hedging behavior against your own account routes without relying on static claims, measure P50 / P90 / P99 TTFT and timeout rates with single-route dispatch versus hedged dispatch enabled under your target workload profile:
 
-| Metric | Baseline (Single Provider) | Hedged Dual-Dispatch | Improvement |
-| :--- | :---: | :---: | :---: |
-| **P50 TTFT** | 820 ms | 780 ms | +4.8% |
-| **P90 TTFT** | 2,840 ms | 1,450 ms | **+48.9%** |
-| **P99 TTFT** | 8,910 ms | 2,820 ms | **+68.3%** |
-| **504 / Timeout Rate** | 2.14% | **0.00%** | **100% Elimination** |
+| Metric | Measurement Method | Expected Effect of Hedged Dispatch |
+| :--- | :--- | :--- |
+| **P50 TTFT** | Median time-to-first-token across streamed completions | Minimal overhead when primary route responds below $T_{\text{cutoff}}$ |
+| **P90 / P99 TTFT** | Upper-tail TTFT under intermittent upstream stalls | Bounded near $T_{\text{cutoff}} + \text{TTFT}_{\text{secondary}}$ when backup route is healthy |
+| **Timeout Rate** | Share of requests exceeding client or gateway timeout | Reduced when stalls are isolated to a single upstream route |

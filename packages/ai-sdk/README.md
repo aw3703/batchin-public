@@ -4,8 +4,12 @@ Vercel [AI SDK](https://sdk.vercel.ai/docs) provider adapter for BatchIn's authe
 
 ## Installation
 
+Build from this monorepo alongside the Vercel `ai` package (packages are distributed from GitHub source):
+
 ```bash
-npm install @batchin/ai-sdk ai
+git clone https://github.com/aw3703/batchin-public.git
+cd batchin-public
+npm ci && npm run build
 ```
 
 ## Quick Start

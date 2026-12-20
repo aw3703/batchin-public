@@ -8,9 +8,15 @@ Provides an OpenAI-compatible interface, high-performance SSE streaming, usage q
 
 ## Installation
 
+Build and use from this monorepo (packages are distributed from GitHub source):
+
 ```bash
-npm install @batchin/sdk
+git clone https://github.com/aw3703/batchin-public.git
+cd batchin-public
+npm ci && npm run build
 ```
+
+For immediate OpenAI-compatible usage from npm without building this monorepo, use the official `openai` SDK with `baseURL: "https://api.batchin.tech/v1"`.
 
 ---
 

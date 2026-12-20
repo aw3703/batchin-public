@@ -8,14 +8,18 @@ Provides client-side verification of AI inference receipt evidence, input/output
 
 ## Installation
 
+Build from this monorepo (packages are distributed from GitHub source):
+
 ```bash
-npm install @batchin/vaas
+git clone https://github.com/aw3703/batchin-public.git
+cd batchin-public
+npm ci && npm run build
 ```
 
-Or run the CLI verifier directly via `npx`:
+Run the standalone CLI verifier from the built workspace:
 
 ```bash
-npx @batchin/vaas verify <record_id>
+node packages/vaas-sdk-ts/dist/cli.js verify <record_id>
 ```
 
 ---

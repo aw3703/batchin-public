@@ -52,13 +52,13 @@ Multimodal and asynchronous media routes have separate contracts and require an 
 VaaS verification accepts a real receipt bundle and checks its evidence. Test fixtures are useful for client tests but must be labeled as fixtures. Chain anchoring, x402, USDC, Stripe checkout, refunds, and settlement are readiness-gated; inspect API readiness and ledger records before using those paths in a product.
 
 ```bash
-npx @batchin/vaas verify <receipt-file-or-record-id> \
+node packages/vaas-sdk-ts/dist/cli.js verify <receipt-file-or-record-id> \
   --endpoint https://api.batchin.tech
 ```
 
 ## MCP
 
-Install the connector with `pip install batchin-mcp-server`. The server exposes only the tools registered by the installed package and forwards API errors. Configure the API key through the MCP process environment; never commit it to a client configuration or issue.
+Install the connector from source with `pip install "git+https://github.com/aw3703/batchin-public.git#subdirectory=packages/mcp-server"` (or `pip install -e ./packages/mcp-server`). The server exposes only the tools registered by the installed package and forwards API errors. Configure the API key through the MCP process environment; never commit it to a client configuration or issue.
 
 ## Local checks
 

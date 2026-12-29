@@ -149,9 +149,16 @@ export class JsonAutoHealer {
             throw new Error("Invalid JSON input for Auto-Healer");
         }
         let text = raw.trim();
-        // 1. Strip markdown fences if present
+        // 1. Strip markdown fences if present (linear-time, no backtracking regex)
         if (text.startsWith("```")) {
-            text = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+            text = text.slice(3);
+            if (text.slice(0, 4).toLowerCase() === "json") {
+                text = text.slice(4);
+            }
+            text = text.trim();
+            if (text.endsWith("```")) {
+                text = text.slice(0, -3).trim();
+            }
         }
         // Try direct parse first
         try {

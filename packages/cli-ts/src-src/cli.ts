@@ -151,7 +151,7 @@ ${gray("------------------------------------------------------------------------
 async function cmdDoctor(): Promise<void> {
   console.log(bold("Running BatchIn Doctor Diagnostics..."));
   console.log(`  • API Endpoint: ${cyan(baseUrl)}`);
-  console.log(`  • API Key:      ${apiKey ? green("Configured (Bearer " + apiKey.slice(0, 6) + "...)") : yellow("Missing (BATCHIN_API_KEY not set)")}`);
+  console.log(`  • API Key:      ${apiKey ? green("Configured (BATCHIN_API_KEY set)") : yellow("Missing (BATCHIN_API_KEY not set)")}`);
 
   const start = Date.now();
   try {

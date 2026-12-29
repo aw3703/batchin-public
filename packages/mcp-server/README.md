@@ -91,6 +91,8 @@ Configure in `.cursor/mcp.json`:
 Browse BatchIn MCP Server's tools, check its quality score, or test the server online with [MCP Inspector](https://glama.ai/mcp/inspector) via the [Glama MCP server directory](https://glama.ai/mcp/servers/aw3703/batchin-public):
 
 [![BatchIn MCP server](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-aw3703-batchin-public-e665c6da/badge.svg)](https://www.tensorblock.co/mcp/servers/github-aw3703-batchin-public-e665c6da)
+
 
 ---
 

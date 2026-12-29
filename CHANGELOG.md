@@ -2,6 +2,14 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
+## 1.3.0 (2026-12-28)
+
+- Open-source `@batchin/json-auto-healer` (`packages/json-auto-healer`): zero-token deterministic LLM JSON / tool-call repair engine in TypeScript and Python with linear-time fence/quote scanning and 100 pathological benchmark fixtures (100/100 pass rate).
+- Open-source `batchin-resilience` (`packages/resilience-python`): zero-dependency Python toolkit for RFC-0002 speculative hedged TTFT dual-dispatch streaming (`HedgedClient`, `race_hedged_streams`) and local Zero-Data-Retention PII & secret prompt guardrails (`PromptGuard`, `batchin-guard` CLI).
+- Add offline RFC 8032 Ed25519 receipt and evidence bundle signing (`generate_keypair`, `sign_receipt`, `sign_evidence`, `sign_bundle`) to `packages/vaas-sdk-python`, completing RFC-0001 for self-hosted gateways.
+- Add standard Agent Skills under `skills/` (`llm-json-healer`, `zdr-secret-guard`, `batchin-gateway`) installable via `npx skills add aw3703/batchin-public`.
+- Resolve two CodeQL security findings in `@batchin/cli` and `@batchin/sdk` (eliminate API key prefix logging and linearize markdown fence stripping).
+
 ## 1.2.3 (2026-12-19)
 
 - Add optional zero-dependency restricted Python/math scratchpad mode (`--with-python`, `--max-python-calls`, `--python-timeout`) to `benchmarks/altdata-sample/run_eval.py`: executes model code in an isolated `python3 -I` subprocess with empty temp cwd, stripped env, AST import/dunder validation, safe stdlib math allowlist, and output/timeout caps without consuming lab experiment budget.

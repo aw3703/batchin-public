@@ -4,10 +4,11 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=flat-square)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![Glama MCP Score](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-aw3703-batchin-public-e665c6da/badge.svg)](https://www.tensorblock.co/mcp/servers/github-aw3703-batchin-public-e665c6da)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white)](https://api.batchin.tech/openapi.json)
 
-[Quickstart](#quickstart) · [Supported Models](#supported-models) · [Signed Receipts](#signed-usage-receipts-vaas) · [MCP Server](#mcp-server) · [Local Consistency Eval](#physics--control-eval-batchin-altdata-sample) · [Packages](#packages-in-this-monorepo)
+[Quickstart](#quickstart) · [Standalone Local Tools (No API Key)](#standalone-open-source-tools-no-api-key) · [Agent Skills](#agent-skills) · [Supported Models](#supported-models) · [Signed Receipts](#signed-usage-receipts-vaas) · [MCP Server](#mcp-server) · [Packages](#packages-in-this-monorepo)
 
 ---
 
@@ -42,13 +43,26 @@ export ANTHROPIC_MODEL="kimi-k3.1-pro"
 
 Ready-to-copy configs for Claude Code, Cursor, Windsurf, and MCP live in [`examples/agent-configs/`](examples/agent-configs/).
 
-### 3. Try something locally with no API key (~4 seconds)
+### 3. Standalone Open-Source Tools (No API Key)
 
-If you just want to test the repo locally before signing up, run the zero-dependency evaluation harness against its built-in baselines (no clone, no API key, no Docker):
+You can use BatchIn's open-source agent infrastructure packages locally with **any** LLM provider (OpenAI, Anthropic, Ollama, vLLM, or BatchIn) and zero account required:
+
+- **`@batchin/json-auto-healer`** ([`packages/json-auto-healer`](packages/json-auto-healer)): Zero-token deterministic LLM JSON / tool-call repair engine in TypeScript & Python (`100/100` pass rate on pathological truncation/fence/syntax fixtures, `< 0.05ms` median latency).
+- **`batchin-resilience`** ([`packages/resilience-python`](packages/resilience-python)): Zero-dependency Python toolkit implementing **RFC-0002 Hedged TTFT Dual-Dispatch** stream racing plus **Local ZDR Prompt Guard** (`batchin-guard` CLI & library for scanning/redacting API keys, JWTs, AWS/GitHub tokens, emails, SSNs, and Luhn-valid credit cards before prompts leave your machine).
+- **Offline Ed25519 Receipt Signer & Verifier (RFC-0001)** ([`packages/vaas-sdk-python`](packages/vaas-sdk-python)): Issue and verify cryptographically signed inference receipts locally for self-hosted Ollama/vLLM gateways or compliance audits.
+- **Zero-Dependency Local Eval** ([`benchmarks/altdata-sample`](benchmarks/altdata-sample)): Run the physical-world system-identification harness in ~4s with zero dependencies:
 
 ```bash
 uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks/altdata-sample" \
   altdata-eval --agent reference   # 10/10 baseline
+```
+
+### Agent Skills
+
+Install the included local Agent Skills (`llm-json-healer`, `zdr-secret-guard`, `batchin-gateway`) directly into Claude Code, Codex CLI, Cursor, or Antigravity:
+
+```bash
+npx skills add aw3703/batchin-public
 ```
 
 ---
@@ -129,12 +143,15 @@ uvx --from "git+https://github.com/aw3703/batchin-public#subdirectory=benchmarks
 
 | Package | Path | Description |
 | :--- | :--- | :--- |
+| JSON Auto-Healer (TS / Py) | [`packages/json-auto-healer`](packages/json-auto-healer) | Zero-token deterministic LLM JSON / tool-call repair engine + 100 pathological fixtures |
+| Resilience & ZDR Guard (Py) | [`packages/resilience-python`](packages/resilience-python) | Zero-dependency RFC-0002 hedged TTFT stream racing + local PII/secret prompt scanner (`batchin-guard`) |
+| Agent Skills | [`skills/`](skills) | Standard `SKILL.md` skills (`llm-json-healer`, `zdr-secret-guard`, `batchin-gateway`) for `npx skills add` |
 | TypeScript SDK | [`packages/sdk-ts`](packages/sdk-ts) | Typed OpenAI-compatible BatchIn client |
 | Python SDK | [`packages/sdk-python`](packages/sdk-python) | Async/sync Python client for BatchIn |
 | Vercel AI SDK Provider | [`packages/ai-sdk`](packages/ai-sdk) | Drop-in provider for Vercel AI SDK |
 | MCP Server | [`packages/mcp-server`](packages/mcp-server) | Model Context Protocol server for IDE agents |
 | CLI | [`packages/cli-ts`](packages/cli-ts) | Command-line diagnostics & receipt verification |
-| VaaS SDK (TS / Py) | [`packages/vaas-sdk-ts`](packages/vaas-sdk-ts), [`packages/vaas-sdk-python`](packages/vaas-sdk-python) | Offline Ed25519 receipt verifier |
+| VaaS SDK (TS / Py) | [`packages/vaas-sdk-ts`](packages/vaas-sdk-ts), [`packages/vaas-sdk-python`](packages/vaas-sdk-python) | Offline Ed25519 receipt signer & verifier (RFC-0001) |
 | AltData Eval Sample | [`benchmarks/altdata-sample`](benchmarks/altdata-sample) | Zero-dependency physics/control eval & `OpenEnv`/`verifiers`/`Inspect AI` adapters (`altdata-eval`) |
 | Contracts | [`packages/contracts`](packages/contracts) | Shared JSON schemas & API contracts |
 

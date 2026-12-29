@@ -1,0 +1,938 @@
+[
+  {
+    "id": "cutoff_001",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 57",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"completed\"}}"
+  },
+  {
+    "id": "cutoff_002",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 55",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"completed\""
+  },
+  {
+    "id": "cutoff_003",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 53",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"complete"
+  },
+  {
+    "id": "cutoff_004",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 51",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"comple"
+  },
+  {
+    "id": "cutoff_005",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 49",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"comp"
+  },
+  {
+    "id": "cutoff_006",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 47",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"co"
+  },
+  {
+    "id": "cutoff_007",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 45",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \""
+  },
+  {
+    "id": "cutoff_008",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 43",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\":"
+  },
+  {
+    "id": "cutoff_009",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 41",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4"
+  },
+  {
+    "id": "cutoff_010",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 39",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"leve"
+  },
+  {
+    "id": "cutoff_011",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 37",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"le"
+  },
+  {
+    "id": "cutoff_012",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 35",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\""
+  },
+  {
+    "id": "cutoff_013",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 33",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": "
+  },
+  {
+    "id": "cutoff_014",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 31",
+    "raw": "{\"level1\": {\"level2\": {\"level3\""
+  },
+  {
+    "id": "cutoff_015",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 29",
+    "raw": "{\"level1\": {\"level2\": {\"level"
+  },
+  {
+    "id": "cutoff_016",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 27",
+    "raw": "{\"level1\": {\"level2\": {\"lev"
+  },
+  {
+    "id": "cutoff_017",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 25",
+    "raw": "{\"level1\": {\"level2\": {\"l"
+  },
+  {
+    "id": "cutoff_018",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 23",
+    "raw": "{\"level1\": {\"level2\": {"
+  },
+  {
+    "id": "cutoff_019",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 21",
+    "raw": "{\"level1\": {\"level2\":"
+  },
+  {
+    "id": "cutoff_020",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 19",
+    "raw": "{\"level1\": {\"level2"
+  },
+  {
+    "id": "cutoff_021",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 17",
+    "raw": "{\"level1\": {\"leve"
+  },
+  {
+    "id": "cutoff_022",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 15",
+    "raw": "{\"level1\": {\"le"
+  },
+  {
+    "id": "cutoff_023",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 13",
+    "raw": "{\"level1\": {\""
+  },
+  {
+    "id": "cutoff_024",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 11",
+    "raw": "{\"level1\": "
+  },
+  {
+    "id": "cutoff_025",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 58",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"completed\"}}}"
+  },
+  {
+    "id": "cutoff_026",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 56",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"completed\"}"
+  },
+  {
+    "id": "cutoff_027",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 54",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"completed"
+  },
+  {
+    "id": "cutoff_028",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 52",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"complet"
+  },
+  {
+    "id": "cutoff_029",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 50",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"compl"
+  },
+  {
+    "id": "cutoff_030",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 48",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"com"
+  },
+  {
+    "id": "cutoff_031",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 46",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": \"c"
+  },
+  {
+    "id": "cutoff_032",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 44",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\": "
+  },
+  {
+    "id": "cutoff_033",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 42",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level4\""
+  },
+  {
+    "id": "cutoff_034",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 40",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"level"
+  },
+  {
+    "id": "cutoff_035",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 38",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"lev"
+  },
+  {
+    "id": "cutoff_036",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 36",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {\"l"
+  },
+  {
+    "id": "cutoff_037",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 34",
+    "raw": "{\"level1\": {\"level2\": {\"level3\": {"
+  },
+  {
+    "id": "cutoff_038",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 32",
+    "raw": "{\"level1\": {\"level2\": {\"level3\":"
+  },
+  {
+    "id": "cutoff_039",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 30",
+    "raw": "{\"level1\": {\"level2\": {\"level3"
+  },
+  {
+    "id": "cutoff_040",
+    "category": "context_truncation",
+    "description": "Nested JSON truncated at character offset 28",
+    "raw": "{\"level1\": {\"level2\": {\"leve"
+  },
+  {
+    "id": "markdown_001",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 1",
+    "raw": "Here is the parsed result:\n```\n{\"id\": 1, \"status\": \"active\", \"task\": \"run_agent_1\"}\n```\nLet me know if you need anything else."
+  },
+  {
+    "id": "markdown_002",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 2",
+    "raw": "```json\n{\"id\": 2, \"status\": \"active\", \"task\": \"run_agent_2\"}\n```"
+  },
+  {
+    "id": "markdown_003",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 3",
+    "raw": "Below is the data format requested:\n\n```json\n{\"id\": 3, \"status\": \"active\", \"task\": \"run_agent_3\"}\n```\nNote: All values have been normalized."
+  },
+  {
+    "id": "markdown_004",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 4",
+    "raw": "I have formatted the output as valid JSON:\n```json\n{\"id\": 4, \"status\": \"active\", \"task\": \"run_agent_4\"}\n```\nHope this helps with your agent workflow!"
+  },
+  {
+    "id": "markdown_005",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 5",
+    "raw": "Sure, here is the JSON you requested:\n```json\n{\"id\": 5, \"status\": \"active\", \"task\": \"run_agent_5\"}\n```\nLet me know if you need anything else."
+  },
+  {
+    "id": "markdown_006",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 6",
+    "raw": "Here is the parsed result:\n```\n{\"id\": 6, \"status\": \"active\", \"task\": \"run_agent_6\"}\n```"
+  },
+  {
+    "id": "markdown_007",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 7",
+    "raw": "```json\n{\"id\": 7, \"status\": \"active\", \"task\": \"run_agent_7\"}\n```\nNote: All values have been normalized."
+  },
+  {
+    "id": "markdown_008",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 8",
+    "raw": "Below is the data format requested:\n\n```json\n{\"id\": 8, \"status\": \"active\", \"task\": \"run_agent_8\"}\n```\nHope this helps with your agent workflow!"
+  },
+  {
+    "id": "markdown_009",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 9",
+    "raw": "I have formatted the output as valid JSON:\n```json\n{\"id\": 9, \"status\": \"active\", \"task\": \"run_agent_9\"}\n```\nLet me know if you need anything else."
+  },
+  {
+    "id": "markdown_010",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 10",
+    "raw": "Sure, here is the JSON you requested:\n```json\n{\"id\": 10, \"status\": \"active\", \"task\": \"run_agent_10\"}\n```"
+  },
+  {
+    "id": "markdown_011",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 11",
+    "raw": "Here is the parsed result:\n```\n{\"id\": 11, \"status\": \"active\", \"task\": \"run_agent_11\"}\n```\nNote: All values have been normalized."
+  },
+  {
+    "id": "markdown_012",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 12",
+    "raw": "```json\n{\"id\": 12, \"status\": \"active\", \"task\": \"run_agent_12\"}\n```\nHope this helps with your agent workflow!"
+  },
+  {
+    "id": "markdown_013",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 13",
+    "raw": "Below is the data format requested:\n\n```json\n{\"id\": 13, \"status\": \"active\", \"task\": \"run_agent_13\"}\n```\nLet me know if you need anything else."
+  },
+  {
+    "id": "markdown_014",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 14",
+    "raw": "I have formatted the output as valid JSON:\n```json\n{\"id\": 14, \"status\": \"active\", \"task\": \"run_agent_14\"}\n```"
+  },
+  {
+    "id": "markdown_015",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 15",
+    "raw": "Sure, here is the JSON you requested:\n```json\n{\"id\": 15, \"status\": \"active\", \"task\": \"run_agent_15\"}\n```\nNote: All values have been normalized."
+  },
+  {
+    "id": "markdown_016",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 16",
+    "raw": "Here is the parsed result:\n```\n{\"id\": 16, \"status\": \"active\", \"task\": \"run_agent_16\"}\n```\nHope this helps with your agent workflow!"
+  },
+  {
+    "id": "markdown_017",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 17",
+    "raw": "```json\n{\"id\": 17, \"status\": \"active\", \"task\": \"run_agent_17\"}\n```\nLet me know if you need anything else."
+  },
+  {
+    "id": "markdown_018",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 18",
+    "raw": "Below is the data format requested:\n\n```json\n{\"id\": 18, \"status\": \"active\", \"task\": \"run_agent_18\"}\n```"
+  },
+  {
+    "id": "markdown_019",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 19",
+    "raw": "I have formatted the output as valid JSON:\n```json\n{\"id\": 19, \"status\": \"active\", \"task\": \"run_agent_19\"}\n```\nNote: All values have been normalized."
+  },
+  {
+    "id": "markdown_020",
+    "category": "markdown_and_preamble",
+    "description": "JSON wrapped in prose preamble and code fence variant 20",
+    "raw": "Sure, here is the JSON you requested:\n```json\n{\"id\": 20, \"status\": \"active\", \"task\": \"run_agent_20\"}\n```\nHope this helps with your agent workflow!"
+  },
+  {
+    "id": "syntax_defect_001",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: trailing_comma_array (iteration 1)",
+    "raw": "{\"items\": [\"alpha\", \"beta\", \"gamma\",]}"
+  },
+  {
+    "id": "syntax_defect_002",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: unquoted_keys (iteration 2)",
+    "raw": "{model: \"deepseek-v4-pro\", price: 0.15}"
+  },
+  {
+    "id": "syntax_defect_003",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: single_quoted_keys (iteration 3)",
+    "raw": "{'trace_id': 'tr_12345', 'status': 'ok'}"
+  },
+  {
+    "id": "syntax_defect_004",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: single_quoted_values (iteration 4)",
+    "raw": "{\"endpoint\": '/v1/chat/completions', \"method\": 'POST'}"
+  },
+  {
+    "id": "syntax_defect_005",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: missing_line_commas (iteration 5)",
+    "raw": "{\n  \"a\": 1\n  \"b\": 2\n  \"c\": 3\n}"
+  },
+  {
+    "id": "syntax_defect_006",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: internal_unescaped_quotes (iteration 6)",
+    "raw": "{\"title\": \"The \"Ultimate\" AI Gateway\", \"rating\": 5}"
+  },
+  {
+    "id": "syntax_defect_007",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: mixed_missing_and_trailing_comma (iteration 7)",
+    "raw": "{\n  \"status\": \"ready\"\n  \"count\": 42,\n}"
+  },
+  {
+    "id": "syntax_defect_008",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: unquoted_keys_missing_commas (iteration 8)",
+    "raw": "{\n  status: \"verified\"\n  code: 200\n}"
+  },
+  {
+    "id": "syntax_defect_009",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: nested_trailing_commas (iteration 9)",
+    "raw": "{\"pipeline\": {\"stages\": [{\"name\": \"extract\",}, {\"name\": \"transform\",}],}}"
+  },
+  {
+    "id": "syntax_defect_010",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: trailing_comma_object (iteration 10)",
+    "raw": "{\"name\": \"BatchIn\", \"tokens\": 1000,}"
+  },
+  {
+    "id": "syntax_defect_011",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: trailing_comma_array (iteration 11)",
+    "raw": "{\"items\": [\"alpha\", \"beta\", \"gamma\",]}"
+  },
+  {
+    "id": "syntax_defect_012",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: unquoted_keys (iteration 12)",
+    "raw": "{model: \"deepseek-v4-pro\", price: 0.15}"
+  },
+  {
+    "id": "syntax_defect_013",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: single_quoted_keys (iteration 13)",
+    "raw": "{'trace_id': 'tr_12345', 'status': 'ok'}"
+  },
+  {
+    "id": "syntax_defect_014",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: single_quoted_values (iteration 14)",
+    "raw": "{\"endpoint\": '/v1/chat/completions', \"method\": 'POST'}"
+  },
+  {
+    "id": "syntax_defect_015",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: missing_line_commas (iteration 15)",
+    "raw": "{\n  \"a\": 1\n  \"b\": 2\n  \"c\": 3\n}"
+  },
+  {
+    "id": "syntax_defect_016",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: internal_unescaped_quotes (iteration 16)",
+    "raw": "{\"title\": \"The \"Ultimate\" AI Gateway\", \"rating\": 5}"
+  },
+  {
+    "id": "syntax_defect_017",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: mixed_missing_and_trailing_comma (iteration 17)",
+    "raw": "{\n  \"status\": \"ready\"\n  \"count\": 42,\n}"
+  },
+  {
+    "id": "syntax_defect_018",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: unquoted_keys_missing_commas (iteration 18)",
+    "raw": "{\n  status: \"verified\"\n  code: 200\n}"
+  },
+  {
+    "id": "syntax_defect_019",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: nested_trailing_commas (iteration 19)",
+    "raw": "{\"pipeline\": {\"stages\": [{\"name\": \"extract\",}, {\"name\": \"transform\",}],}}"
+  },
+  {
+    "id": "syntax_defect_020",
+    "category": "syntax_defect",
+    "description": "Pathological syntax error: trailing_comma_object (iteration 20)",
+    "raw": "{\"name\": \"BatchIn\", \"tokens\": 1000,}"
+  },
+  {
+    "id": "agent_schema_001",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 1)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 1\"}",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_002",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 2)",
+    "raw": "```json\n{\"action\": \"sql_query_2\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_003",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 3)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 3\"}",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_004",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 4)",
+    "raw": "```json\n{\"action\": \"sql_query_4\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_005",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 5)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 5\"}",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_006",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 6)",
+    "raw": "```json\n{\"action\": \"sql_query_6\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_007",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 7)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 7\"}",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_008",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 8)",
+    "raw": "```json\n{\"action\": \"sql_query_8\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_009",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 9)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 9\"}",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_010",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 10)",
+    "raw": "```json\n{\"action\": \"sql_query_10\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_011",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 11)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 11\"}",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_012",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 12)",
+    "raw": "```json\n{\"action\": \"sql_query_12\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_013",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 13)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 13\"}",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_014",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 14)",
+    "raw": "```json\n{\"action\": \"sql_query_14\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_015",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 15)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 15\"}",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_016",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 16)",
+    "raw": "```json\n{\"action\": \"sql_query_16\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_017",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 17)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 17\"}",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_018",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 18)",
+    "raw": "```json\n{\"action\": \"sql_query_18\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "action",
+        "parameters"
+      ],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_019",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 19)",
+    "raw": "{\"query\": \"SELECT * FROM transactions WHERE id = 19\"}",
+    "schema": {
+      "required": [
+        "query",
+        "limit",
+        "filter"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        },
+        "filter": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  {
+    "id": "agent_schema_020",
+    "category": "agent_tool_schema",
+    "description": "Agent structured output with schema validation requirements (variant 20)",
+    "raw": "```json\n{\"action\": \"sql_query_20\", \"parameters\": {\"table\": \"audit_logs\", \"limit\": 100",
+    "schema": {
+      "required": [
+        "status",
+        "verified",
+        "score"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number"
+        }
+      }
+    }
+  }
+]

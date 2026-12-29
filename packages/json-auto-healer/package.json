@@ -1,0 +1,41 @@
+{
+  "name": "@batchin/json-auto-healer",
+  "version": "1.0.0",
+  "description": "Zero-Token Deterministic JSON Auto-Healer & Grammar Repair Engine for LLMs and autonomous agents.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src/healer.py",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:benchmark:py": "python3 tests/benchmark.py"
+  },
+  "keywords": [
+    "json-repair",
+    "json-auto-healer",
+    "llm",
+    "structured-outputs",
+    "agentic-ai",
+    "fsm",
+    "zero-token"
+  ],
+  "author": "BatchIn Core Engineering <hello@batchin.tech>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aw3703/batchin-public",
+    "directory": "packages/json-auto-healer"
+  }
+}

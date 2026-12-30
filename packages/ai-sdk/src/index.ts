@@ -5,7 +5,7 @@
 
 export type BatchInModelId =
   | "kimi-k3.1-pro"
-  | "minimax-m4"
+  | "kimi-k3.2-flash"
   | "glm-5.4"
   | "deepseek-v4-pro"
   | "deepseek-v4.1-flash"
@@ -14,7 +14,10 @@ export type BatchInModelId =
   | "glm-5.3"
   | "glm-5.3-flash"
   | "kimi-k3"
+  | "gpt-6.3-astra"
   | "gpt-6.2-sol"
+  | "claude-opus-5.6"
+  | "claude-sonnet-5.6"
   | "claude-sonnet-5.5"
   | (string & {});
 

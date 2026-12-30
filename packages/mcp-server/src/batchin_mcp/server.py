@@ -21,8 +21,8 @@ TOOLS = [
         "name": "chat_completion",
         "description": (
             "Run a synchronous, USD-billed OpenAI-compatible chat completion via POST /v1/chat/completions "
-            "on open-source frontier models (kimi-k3.1-pro, minimax-m4, glm-5.4, deepseek-v4-pro, "
-            "deepseek-v4.1-flash, qwen3.8-max). Use this tool for interactive, single-request inference; "
+            "on frontier open-weight & multimodal models (kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, "
+            "deepseek-v4.1-flash, qwen3.8-max, gpt-6.3-astra). Use this tool for interactive, single-request inference; "
             "use batch_submit instead for high-volume asynchronous jobs, quote or batchin_query_pricing "
             "beforehand to estimate USD cost, and batchin_model_fallback to pick an available model chain. "
             "Each billable call deducts USD from workspace balance and returns an OpenAI completion object "
@@ -34,7 +34,7 @@ TOOLS = [
             "properties": {
                 "model": {
                     "type": "string",
-                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, minimax-m4, glm-5.4, deepseek-v4-pro, deepseek-v4.1-flash).",
+                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, gpt-6.3-astra).",
                 },
                 "messages": {
                     "type": "array",
@@ -683,8 +683,8 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             models_data = _request_json("GET", "/v1/models", allow_anonymous=True)
             reasoning_tier = str(arguments.get("tier") or "high").lower()
             fallbacks = {
-                "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "minimax-m4", "qwen3.8-max"],
-                "mid": ["minimax-m4", "glm-5.4", "deepseek-v4.1-flash", "kimi-k3"],
+                "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "gpt-6.3-astra", "qwen3.8-max"],
+                "mid": ["kimi-k3.2-flash", "glm-5.4", "deepseek-v4.1-flash", "kimi-k3"],
                 "low": ["deepseek-v4.1-flash", "qwen3.8-flash", "glm-5.3-flash"],
             }
             chain = fallbacks.get(reasoning_tier, fallbacks["mid"])

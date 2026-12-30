@@ -1,6 +1,6 @@
 # BatchIn
 
-**A single OpenAI- and Anthropic-compatible API gateway for coding agents and developers running open-source models (`Kimi K3.1 Pro`, `MiniMax-M4`, `GLM-5.4`, `DeepSeek-V4`, `Qwen3.8`), with USD billing, optional signed usage receipts, an MCP server, and a local model-consistency eval.**
+**A single OpenAI- and Anthropic-compatible API gateway for coding agents and developers running frontier open-weight & multimodal models (`Kimi K3.1 Pro`, `Kimi K3.2 Flash`, `GLM-5.4`, `DeepSeek-V4`, `GPT-6.3 Astra`, `Qwen3.8`), with USD billing, optional signed usage receipts, an MCP server, and a local model-consistency eval.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/aw3703/batchin-public/ci.yml?branch=main&label=CI%20Monorepo%20Gate&style=flat-square)](https://github.com/aw3703/batchin-public/actions/workflows/ci.yml)
 [![Glama MCP Score](https://glama.ai/mcp/servers/aw3703/batchin-public/badges/score.svg)](https://glama.ai/mcp/servers/aw3703/batchin-public)
@@ -74,13 +74,15 @@ BatchIn focuses on open-source frontier models billed in USD, with secondary com
 | Model ID | Lab | Context | Protocols | BatchIn PAYG (USD / 1M Input / Output) | Typical Use |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `kimi-k3.1-pro` | Moonshot AI | 1M | OpenAI + Anthropic | `$0.98 / $4.90` | Long-horizon agentic coding & 3D reasoning |
-| `minimax-m4` | MiniMax | 1M | OpenAI + Anthropic | `$0.48 / $1.86` | 2.74T MoE natively multimodal orchestration |
+| `kimi-k3.2-flash` | Moonshot AI | 1M | OpenAI + Anthropic | `$0.14 / $0.56` | Fast 1M-context reasoning & tool loops |
 | `glm-5.4` | Zhipu / Z.ai | 1M | OpenAI + Anthropic | `$0.84 / $2.64` | Loop Transformer · 128K output full-stack dev |
 | `deepseek-v4-pro` | DeepSeek | 1M | OpenAI + Anthropic | `$0.196 / $0.392` | MIT · SWE-bench reasoning & tool-use workloads |
 | `deepseek-v4.1-flash` | DeepSeek | 1M | OpenAI + Anthropic | `$0.063 / $0.252` | MIT · Fast, low-cost worker & test loops |
 | `qwen3.8-max` | Alibaba Qwen | 256K | OpenAI + Anthropic | `$1.267 / $3.808` | Generalist reasoning & multilingual code |
 | `qwen3.8-flash` | Alibaba Qwen | 256K | OpenAI + Anthropic | `$0.060 / $0.240` | Apache-2.0 · Low-latency structured extraction |
-| `kling-v3` / `kling-v3-omni` | Kuaishou | Video | Multimodal API | Per-task | Production video generation |
+| `gpt-6.3-astra` | OpenAI | 256K | OpenAI + Anthropic | `$1.75 / $7.00` | Analytical flagship compatibility route |
+| `claude-opus-5.6` / `claude-sonnet-5.6` | Anthropic | 200K | OpenAI + Anthropic | `$2.10/$10.50` · `$1.05/$5.25` | Frontier architecture & agentic coding routes |
+| `kling-v3` | Kuaishou | Video | Multimodal API | Per-second | Production video generation |
 
 > Live JSON catalog & pricing: [`https://api.batchin.tech/v1/models`](https://api.batchin.tech/v1/models) · OpenAPI spec: [`https://api.batchin.tech/openapi.json`](https://api.batchin.tech/openapi.json)
 

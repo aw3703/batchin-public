@@ -21,8 +21,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: npm run typecheck
       - run: npm run build
+      - run: npm run typecheck
       - run: npm run test:ts
       - run: npm run compliance
       - run: python3 benchmarks/altdata-sample/run_eval.py --agent reference

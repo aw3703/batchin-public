@@ -8,8 +8,8 @@
     "examples/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspace=packages/vaas-sdk-ts --workspace=packages/sdk-ts --workspace=packages/ai-sdk --workspace=packages/cli-ts --workspace=packages/json-auto-healer --workspace=examples/quickstart-ts",
+    "typecheck": "npm run build && npm run typecheck --workspace=packages/vaas-sdk-ts --workspace=packages/sdk-ts --workspace=packages/ai-sdk --workspace=packages/cli-ts --workspace=packages/json-auto-healer --workspace=examples/quickstart-ts",
     "test:ts": "npm run test --workspaces --if-present",
     "test:py": "pytest",
     "test": "npm run test:ts && npm run test:py",

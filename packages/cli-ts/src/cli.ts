@@ -158,7 +158,7 @@ ${bold("COMMANDS:")}
   ${cyan("verify")} --receipt <f> --evidence <f>      Verify a VaaS receipt bundle completely offline
   ${cyan("trace")} <run-id>                           Inspect multi-step autonomous agent trace and spend
   ${cyan("quote")} <model>                            Estimate token pricing for a given model
-  ${cyan("doctor")}                                   Test network latency, API connectivity & credentials
+  ${cyan("doctor")}                                   Test network latency & API connectivity
   ${cyan("help")}                                     Show this help manual
 
 ${bold("OPTIONS:")}
@@ -319,27 +319,27 @@ ${gray("------------------------------------------------------------------------
 async function cmdDoctor(baseUrl: string, apiKey: string | undefined, isJson: boolean): Promise<void> {
   const start = Date.now();
   try {
-    await request(baseUrl, apiKey, "/models");
+    const res = (await request(baseUrl, apiKey, "/models")) as { data?: unknown[] };
+    const modelCount = Array.isArray(res.data) ? res.data.length : 0;
     const pingMs = Date.now() - start;
     if (isJson) {
-      console.log(JSON.stringify({ ok: true, endpoint: baseUrl, apiKeySet: Boolean(apiKey), pingMs }, null, 2));
+      console.log(JSON.stringify({ ok: true, endpoint: baseUrl, pingMs, modelCount }, null, 2));
       return;
     }
     console.log(bold("Running BatchIn Doctor Diagnostics..."));
-    console.log(`  • API Endpoint: ${cyan(baseUrl)}`);
-    console.log(`  • API Key:      ${apiKey ? green("Configured (BATCHIN_API_KEY set)") : yellow("Missing (BATCHIN_API_KEY not set)")}`);
-    console.log(`  • Network Ping: ${green(`${pingMs}ms (HTTP 200 OK)`)}`);
+    console.log(`  • API Endpoint:   ${cyan(baseUrl)}`);
+    console.log(`  • Network Ping:   ${green(`${pingMs}ms (HTTP 200 OK)`)}`);
+    console.log(`  • Catalog Models: ${green(String(modelCount))}`);
     console.log(bold(green("\nAPI connectivity check passed. Model and payment readiness were not tested.")));
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (isJson) {
-      console.log(JSON.stringify({ ok: false, endpoint: baseUrl, apiKeySet: Boolean(apiKey), error: msg }, null, 2));
+      console.log(JSON.stringify({ ok: false, endpoint: baseUrl, error: msg }, null, 2));
       process.exitCode = 1;
       return;
     }
     console.log(bold("Running BatchIn Doctor Diagnostics..."));
     console.log(`  • API Endpoint: ${cyan(baseUrl)}`);
-    console.log(`  • API Key:      ${apiKey ? green("Configured (BATCHIN_API_KEY set)") : yellow("Missing (BATCHIN_API_KEY not set)")}`);
     console.log(`  • Network Ping: ${red("Failed: " + msg)}`);
     console.log(bold(red("\nDoctor found issues connecting to the API.")));
     process.exitCode = 1;

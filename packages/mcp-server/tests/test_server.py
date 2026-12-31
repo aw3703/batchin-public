@@ -105,9 +105,9 @@ def test_all_9_mcp_tools_mocked(monkeypatch):
             return {
                 "data": [
                     {"id": "kimi-k3.1-pro"},
-                    {"id": "kimi-k3.2-flash"},
                     {"id": "glm-5.3"},
                     {"id": "deepseek-v4.1-flash"},
+                    {"id": "qwen3.8-flash"},
                 ]
             }
         return {"ok": True, "path": path, "method": method}
@@ -223,5 +223,5 @@ def test_all_9_mcp_tools_mocked(monkeypatch):
         }
     )
     chain = r9["result"]["structuredContent"]["fallback_chain"]
-    assert chain == ["kimi-k3.2-flash", "glm-5.3", "deepseek-v4.1-flash"]
+    assert chain == ["glm-5.3", "deepseek-v4.1-flash", "qwen3.8-flash"]
     assert isinstance(URLError, type)

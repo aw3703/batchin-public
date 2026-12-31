@@ -46,7 +46,8 @@ Multimodal and asynchronous media routes (e.g., `kling-v3`) have separate contra
 | `@batchin/vaas` | TypeScript offline Ed25519 + API receipt and evidence verification client |
 | `batchin-vaas` | Python offline Ed25519 + API receipt verification client |
 | `@batchin/json-auto-healer` | Deterministic string-aware PDA JSON repair in TS & Python |
-| `batchin-resilience` | Hedged TTFT dual-dispatch stream racing and local PII/secret scanner |
+| `batchin-resilience` | Hedged TTFT stream racing, local PII/secret scanner, reasoning parser, and session budget caps |
+| `batchin-batch-tools` | Offline Batch API JSONL validation, sharding, and pre-flight cost estimation (`batchin-batch`) |
 
 ## VaaS and payments
 

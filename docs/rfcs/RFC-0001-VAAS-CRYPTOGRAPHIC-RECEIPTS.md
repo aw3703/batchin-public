@@ -6,7 +6,7 @@
 - **Status**: Implemented / Standard
 - **Created**: 2026-03-15
 - **Updated**: 2026-12-31
-- **Public Verification Keys**: Published by the hosted API at `/v1/audit/pubkey/current` and `/v1/vaas/public-key`
+- **Public Verification Keys**: Published anonymously by the hosted API at `/v1/audit/pubkey/current`
 
 ---
 

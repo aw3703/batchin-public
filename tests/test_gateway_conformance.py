@@ -6,9 +6,17 @@ import hashlib
 import httpx
 
 from batchin import AsyncBatchIn, AuthenticationError, BatchIn, RateLimitError
+from batchin_batch_tools import build_jsonl, estimate_batch_cost, validate_jsonl
 from batchin_json_healer import auto_heal_json
 from batchin_mcp.server import TOOLS, handle_request
-from batchin_resilience import PromptGuard, redact_pii
+from batchin_resilience import (
+    BudgetExceededError,
+    PromptGuard,
+    ReasoningStreamParser,
+    SessionBudgetGuard,
+    redact_pii,
+    split_reasoning,
+)
 from batchin_vaas import generate_keypair, sign_bundle, verify_bundle
 
 
@@ -92,3 +100,30 @@ def test_conformance_mcp_surface_matches_contract() -> None:
     assert isinstance(AuthenticationError("unauth", 401), Exception)
     assert isinstance(RateLimitError("rl", 429), Exception)
     assert AsyncBatchIn is not None
+
+
+def test_conformance_batch_tools_thinking_and_budget_guard() -> None:
+    jsonl = build_jsonl(
+        [
+            {"model": "deepseek-v4.1-flash", "messages": [{"role": "user", "content": "Audit cash flows"}]},
+        ]
+    )
+    report = validate_jsonl(jsonl)
+    assert report.ok is True
+    estimate = estimate_batch_cost(jsonl, estimated_output_tokens_per_request=256)
+    assert estimate.all_models_priced is True
+    assert estimate.total_cost_usd > 0
+
+    parser = ReasoningStreamParser()
+    parser.feed("<think>check balances</think>OK")
+    parser.flush()
+    assert parser.result == split_reasoning("<think>check balances</think>OK")
+
+    guard = SessionBudgetGuard(max_usd=estimate.total_cost_usd + 0.01, max_requests=2)
+    guard.check_affordability(estimated_usd=estimate.total_cost_usd, requests=1)
+    guard.record_usage(cost_usd=estimate.total_cost_usd, prompt_tokens=estimate.estimated_input_tokens, completion_tokens=256)
+    try:
+        guard.record_usage(cost_usd=0.05, requests=1)
+        raise AssertionError("Expected BudgetExceededError")
+    except BudgetExceededError as exc:
+        assert exc.metric == "usd"

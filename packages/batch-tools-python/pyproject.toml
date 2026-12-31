@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "batchin-batch-tools"
+version = "0.1.0"
+description = "Zero-dependency Python toolkit to validate, build, split, and pre-flight cost-estimate OpenAI-compatible Batch API JSONL workloads locally."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["llm", "batch-api", "jsonl", "validation", "cost-estimation", "ai-agents"]
+
+[project.urls]
+Homepage = "https://batchin.tech"
+Repository = "https://github.com/aw3703/batchin-public"
+Issues = "https://github.com/aw3703/batchin-public/issues"
+
+[project.scripts]
+batchin-batch = "batchin_batch_tools.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/batchin_batch_tools"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

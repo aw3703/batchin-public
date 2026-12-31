@@ -19,7 +19,8 @@ The same evidence boundary applies to multimodal tasks, Stripe, x402, USDC, VaaS
 - `batchin-mcp-server`: catalog, inference, pricing, trace, and receipt workflows.
 - `@batchin/vaas` and `batchin-vaas`: offline & API RFC 8032 Ed25519 receipt and evidence verification clients.
 - `@batchin/json-auto-healer` / `batchin-json-auto-healer`: zero-token string-aware PDA JSON repair engine.
-- `batchin-resilience`: zero-dependency hedged TTFT racing and local ZDR secret/PII scanner (`batchin-guard`).
+- `batchin-resilience`: zero-dependency hedged TTFT racing, local ZDR secret/PII scanner (`batchin-guard`), `<think>` reasoning splitter, and thread-safe session budget guard.
+- `batchin-batch-tools`: zero-dependency offline Batch API JSONL validator, shard splitter, and cost estimator (`batchin-batch`).
 
 ## Quickstart / Install
 

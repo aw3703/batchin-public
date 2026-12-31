@@ -179,3 +179,29 @@ test("CLI trace queries the documented usage log route", async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("CLI doctor reports endpoint connectivity without emitting API key metadata", async () => {
+  const server = createServer((req, res) => {
+    assert.equal(req.url, "/v1/models");
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ object: "list", data: [{ id: "kimi-k3.1-pro" }, { id: "glm-5.4" }] }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    const { stdout } = await execFileAsync(
+      "node",
+      [cliPath, "doctor", "--endpoint", `http://127.0.0.1:${port}/v1`, "--json"],
+      {
+        env: { ...process.env, BATCHIN_API_KEY: "bi_live_do_not_log" },
+      }
+    );
+    const parsed = JSON.parse(stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.modelCount, 2);
+    assert.equal("apiKeySet" in parsed, false);
+    assert.ok(!stdout.includes("bi_live_do_not_log"));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

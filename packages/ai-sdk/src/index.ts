@@ -5,7 +5,6 @@
 
 export type BatchInModelId =
   | "kimi-k3.1-pro"
-  | "kimi-k3.2-flash"
   | "glm-5.4"
   | "glm-5.3"
   | "glm-5.3-flash"
@@ -13,7 +12,6 @@ export type BatchInModelId =
   | "deepseek-v4.1-flash"
   | "qwen3.8-max"
   | "qwen3.8-flash"
-  | "qwen3.7-text-embedding"
   | "kling-v3"
   | (string & {});
 

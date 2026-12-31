@@ -29,13 +29,14 @@ jobs:
       - run: |
           python -m pip install --upgrade pip
           python -m pip install build hatchling pytest pytest-asyncio httpx pynacl
-          python -m pip install -e packages/sdk-python -e packages/vaas-sdk-python -e packages/mcp-server -e packages/resilience-python -e packages/json-auto-healer
+          python -m pip install -e packages/sdk-python -e packages/vaas-sdk-python -e packages/mcp-server -e packages/resilience-python -e packages/batch-tools-python -e packages/json-auto-healer
       - run: python -m pytest -q
       - run: python -m build packages/sdk-python
       - run: python -m build packages/vaas-sdk-python
       - run: python -m build packages/mcp-server
       - run: python -m build packages/resilience-python
       - run: python -m build packages/json-auto-healer
+      - run: python -m build packages/batch-tools-python
       - run: python -m build benchmarks/altdata-sample
       - uses: actions/upload-artifact@v7
         with:

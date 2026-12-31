@@ -11,12 +11,17 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from batchin_resilience import (  # noqa: E402
+    BudgetExceededError,
     HedgedClient,
     PromptGuard,
+    ReasoningStreamParser,
+    SessionBudgetGuard,
+    estimate_tokens,
     redact_pii,
     redact_secrets,
     sanitize_prompt_payload,
     scan_secrets,
+    split_reasoning,
 )
 
 
@@ -189,3 +194,78 @@ def test_hedged_race_closes_already_completed_loser_iterator() -> None:
     assert chunks == [b"hedge-1", b"hedge-2"]
     assert "hedge" in closed
     assert "primary" in closed
+
+
+def test_split_reasoning_handles_closed_unclosed_and_api_field() -> None:
+    closed = split_reasoning("<think>Plan step 1\nPlan step 2</think>\nFinal answer")
+    assert closed.reasoning == "Plan step 1\nPlan step 2"
+    assert closed.answer == "Final answer"
+
+    unclosed = split_reasoning("<think>Streaming draft without close yet")
+    assert unclosed.reasoning == "Streaming draft without close yet"
+    assert unclosed.answer == ""
+
+    merged = split_reasoning("<think>Inline trace</think>Done", reasoning_content="Structured API trace")
+    assert "Structured API trace" in merged.reasoning
+    assert "Inline trace" in merged.reasoning
+    assert merged.answer == "Done"
+
+
+def test_reasoning_stream_parser_handles_split_tag_boundaries() -> None:
+    parser = ReasoningStreamParser()
+    chunks = ["<th", "ink>Check x < y & ", "solve</thi", "nk>Result ", "42"]
+    r_chunks: list[str] = []
+    a_chunks: list[str] = []
+    for ch in chunks:
+        r, a = parser.feed(ch)
+        r_chunks.append(r)
+        a_chunks.append(a)
+    r_tail, a_tail = parser.flush()
+    r_chunks.append(r_tail)
+    a_chunks.append(a_tail)
+
+    assert "".join(r_chunks) == "Check x < y & solve"
+    assert "".join(a_chunks) == "Result 42"
+    assert parser.result.reasoning == "Check x < y & solve"
+    assert parser.result.answer == "Result 42"
+
+
+def test_session_budget_guard_caps_and_thread_safety() -> None:
+    import concurrent.futures
+
+    tok_est = estimate_tokens([{"role": "user", "content": "Hello BatchIn resilient budget guard"}])
+    assert tok_est > 5
+
+    guard = SessionBudgetGuard(max_usd=0.05, max_tokens=1000, max_requests=3, warn_ratio=0.8)
+    s1 = guard.record_usage(cost_usd=0.02, prompt_tokens=300, completion_tokens=100)
+    assert s1.spent_usd == 0.02
+    assert s1.remaining_usd == 0.03
+    assert s1.warning_triggered is False
+
+    s2 = guard.record_usage(cost_usd=0.021, prompt_tokens=300, completion_tokens=100)
+    assert s2.warning_triggered is True
+
+    with pytest.raises(BudgetExceededError) as exc_info:
+        guard.check_affordability(estimated_usd=0.02, estimated_tokens=50)
+    assert exc_info.value.metric == "usd"
+
+    with pytest.raises(BudgetExceededError) as req_exc:
+        guard.record_usage(cost_usd=0.001, prompt_tokens=50, completion_tokens=50, requests=2)
+    assert req_exc.value.metric == "requests"
+    assert guard.status().requests == 2
+
+    guard.record_usage(cost_usd=0.02, prompt_tokens=500, completion_tokens=0, requests=1, enforce=False)
+    assert guard.status().requests == 3
+
+    concurrent_guard = SessionBudgetGuard(max_usd=10.0, max_tokens=100_000, max_requests=100)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(concurrent_guard.record_usage, cost_usd=0.001, prompt_tokens=10, completion_tokens=5)
+            for _ in range(40)
+        ]
+        for fut in futures:
+            fut.result()
+    snap = concurrent_guard.status()
+    assert snap.requests == 40
+    assert snap.total_tokens == 600
+    assert snap.spent_usd == 0.04

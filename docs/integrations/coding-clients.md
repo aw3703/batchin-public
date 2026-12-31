@@ -1,6 +1,6 @@
 # Coding Client Integrations
 
-Connect popular AI coding assistants directly to BatchIn (`https://api.batchin.tech`) with zero wrapper code. Check [`GET https://api.batchin.tech/v1/models`](https://api.batchin.tech/v1/models) for currently active public models (`kimi-k3.1-pro`, `kimi-k3.2-flash`, `glm-5.4`, `glm-5.3`, `deepseek-v4-pro`, `deepseek-v4.1-flash`, `qwen3.8-max`, `qwen3.8-flash`).
+Connect popular AI coding assistants directly to BatchIn (`https://api.batchin.tech`) with zero wrapper code. Check [`GET https://api.batchin.tech/v1/models`](https://api.batchin.tech/v1/models) for currently active public models (`kimi-k3.1-pro`, `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `deepseek-v4-pro`, `deepseek-v4.1-flash`, `qwen3.8-max`, `qwen3.8-flash`).
 
 ## Claude Code (Anthropic Messages API)
 

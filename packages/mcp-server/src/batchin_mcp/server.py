@@ -22,7 +22,7 @@ TOOLS = [
         "name": "chat_completion",
         "description": (
             "Run a synchronous, USD-billed OpenAI-compatible chat completion via POST /v1/chat/completions "
-            "on open-weight frontier & multimodal models (kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, "
+            "on open-weight frontier & multimodal models (kimi-k3.1-pro, glm-5.4, glm-5.3, deepseek-v4-pro, "
             "deepseek-v4.1-flash, qwen3.8-max). Use this tool for interactive, single-request inference; "
             "use batch_submit instead for high-volume asynchronous jobs, quote or batchin_query_pricing "
             "beforehand to estimate USD cost, and batchin_model_fallback to pick an available model chain. "
@@ -35,7 +35,7 @@ TOOLS = [
             "properties": {
                 "model": {
                     "type": "string",
-                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, qwen3.8-max).",
+                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, glm-5.4, deepseek-v4-pro, qwen3.8-max).",
                 },
                 "messages": {
                     "type": "array",
@@ -691,7 +691,7 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             reasoning_tier = str(arguments.get("tier") or "high").lower()
             fallbacks = {
                 "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "qwen3.8-max"],
-                "mid": ["kimi-k3.2-flash", "glm-5.3", "deepseek-v4.1-flash"],
+                "mid": ["glm-5.3", "deepseek-v4.1-flash", "qwen3.8-flash"],
                 "low": ["deepseek-v4.1-flash", "qwen3.8-flash", "glm-5.3-flash"],
             }
             chain = fallbacks.get(reasoning_tier, fallbacks["mid"])

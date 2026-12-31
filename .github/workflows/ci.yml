@@ -90,3 +90,7 @@ jobs:
         run: |
           cd packages/json-auto-healer
           python -m build
+      - name: Test build batchin-batch-tools
+        run: |
+          cd packages/batch-tools-python
+          python -m build

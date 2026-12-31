@@ -2,6 +2,14 @@
 
 All notable changes to the public BatchIn developer resources are documented here.
 
+## 1.4.0 (2026-12-31)
+
+- Fix production VaaS schema linkage in `batchin-vaas` (`evidence.get("record_signature") or evidence.get("signature")`), enforce non-empty `request_hash` / `response_hash` linkage, URL-encode `record_id`, and add `node:crypto` RFC 8032 Ed25519 signing/verification + offline `vaas-verify` CLI mode to `@batchin/vaas` with verified Python <-> TypeScript cross-language interoperability.
+- Replace regex-based syntax passes in `@batchin/json-auto-healer` (TS & Python) with a single-pass string-aware Pushdown Automaton (PDA) lexer, add `batchin-json-auto-healer` Python packaging (`pyproject.toml`), handle dangling backslashes / trailing prose / array-vs-object schema checks, and pass all 100 pathological fixtures cleanly.
+- Harden `batchin-resilience` (tighten phone regex to avoid redacting Unix timestamps, ISO datetimes, IPv4s, or order IDs; deterministically close already-completed losing async iterators during hedged races).
+- Upgrade `@batchin/ai-sdk` (real Vercel prompt part translation, transformed SSE `ReadableStream` parts, `x-vaas-record-id` + `BATCHIN_API_BASE_URL` support), `@batchin/cli` (`node:util` `parseArgs`, clean `--json`, offline VaaS verify), `batchin` & `@batchin/sdk` (typed streaming errors, no-space `data:` SSE frames, EOF flush, AbortController timeout, LangChain `stream()`, remove duplicate healer/hedged modules), and `batchin-mcp-server` (scheme check, `batch_submit` required arg, URL-encoding, `protocolVersion` negotiation, Python `>=3.10`).
+- Remove legacy `@batchin/contracts` package, sync documentation & pricing to the 11 public catalog models, update RFC-0001..0003 accurately, add runnable quickstarts, `docs/error-taxonomy.md`, `docs/integrations/coding-clients.md`, and `tests/test_gateway_conformance.py`.
+
 ## 1.3.0 (2026-12-28)
 
 - Open-source `@batchin/json-auto-healer` (`packages/json-auto-healer`): zero-token deterministic LLM JSON / tool-call repair engine in TypeScript and Python with linear-time fence/quote scanning and 100 pathological benchmark fixtures (100/100 pass rate).
@@ -41,5 +49,5 @@ All notable changes to the public BatchIn developer resources are documented her
 
 ## 1.0.0
 
-- Publish the TypeScript and Python SDKs, CLI, MCP server, VaaS verification clients, and public contracts.
+- Publish the TypeScript and Python SDKs, CLI, MCP server, and VaaS verification clients.
 - Add CI, CodeQL, SBOM, Dependabot, compliance, and release workflows.

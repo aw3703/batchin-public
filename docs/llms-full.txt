@@ -2,7 +2,7 @@
 
 ## Scope
 
-BatchIn Public is the client layer for an evidence-based inference control plane. It contains SDKs, a CLI, an MCP connector, and VaaS verification clients. Provider credentials, customer data, billing ledgers, and hosted route policy stay in the private control plane.
+BatchIn Public is the client layer for an evidence-based inference control plane. It contains SDKs, a CLI, an MCP connector, local JSON repair / resilience tooling, and VaaS verification clients. Provider credentials, customer data, billing ledgers, and hosted route policy stay in the private control plane.
 
 ## Discover before calling
 
@@ -13,11 +13,11 @@ curl https://api.batchin.tech/v1/models \
   -H "Authorization: Bearer $BATCHIN_API_KEY"
 ```
 
-Only use models whose catalog state reports verified provider smoke, pricing, usage, billing, and account entitlement. Availability can change without a client release. The public repository does not publish a frozen model matrix or prices.
+Only use models whose catalog state reports verified provider smoke, pricing, usage, billing, and account entitlement. Availability can change without a client release.
 
 ## OpenAI-compatible requests
 
-For supported routes, set the client base URL to `https://api.batchin.tech/v1` and use a model ID returned by the catalog. Compatibility is route- and model-specific. Unsupported parameters, unavailable models, insufficient balance, and provider failures are returned as structured errors.
+For supported routes, set the client base URL to `https://api.batchin.tech/v1` and use a model ID returned by the catalog. Compatibility is route- and model-specific. Unsupported parameters, unavailable models, insufficient balance, and provider failures are returned as structured errors (see `docs/error-taxonomy.md`).
 
 ```python
 from batchin import BatchIn
@@ -32,28 +32,30 @@ result = client.chat.completions.create(
 print(result)
 ```
 
-Multimodal and asynchronous media routes have separate contracts and require an enabled route, output asset, usage record, cost record, and billing record.
+Multimodal and asynchronous media routes (e.g., `kling-v3`) have separate contracts and require an enabled route, output asset, usage record, cost record, and billing record.
 
 ## Package map
 
 | Package | Purpose |
 | --- | --- |
 | `@batchin/sdk` | TypeScript API client, streaming, model discovery, and usage metadata |
-| `@batchin/ai-sdk` | Vercel AI SDK provider adapter |
-| `batchin` | Python API client and adapters |
-| `@batchin/cli` | Authenticated API checks and model discovery |
+| `@batchin/ai-sdk` | Vercel AI SDK provider adapter (`doGenerate` and `doStream`) |
+| `batchin` | Python API client and LangChain adapter |
+| `@batchin/cli` | Authenticated API checks and offline/online VaaS verification |
 | `batchin-mcp-server` | MCP catalog, inference, pricing, trace, and receipt tools |
-| `@batchin/vaas` | TypeScript receipt and evidence verification client |
-| `batchin-vaas` | Python receipt verification client |
-| `@batchin/contracts` | Public VaaS Solidity interfaces; deployment is environment-gated |
+| `@batchin/vaas` | TypeScript offline Ed25519 + API receipt and evidence verification client |
+| `batchin-vaas` | Python offline Ed25519 + API receipt verification client |
+| `@batchin/json-auto-healer` | Deterministic string-aware PDA JSON repair in TS & Python |
+| `batchin-resilience` | Hedged TTFT dual-dispatch stream racing and local PII/secret scanner |
 
 ## VaaS and payments
 
-VaaS verification accepts a real receipt bundle and checks its evidence. Test fixtures are useful for client tests but must be labeled as fixtures. Chain anchoring, x402, USDC, Stripe checkout, refunds, and settlement are readiness-gated; inspect API readiness and ledger records before using those paths in a product.
+VaaS verification accepts a real receipt bundle (`receipt` + `evidence`) and checks Ed25519 signatures over `batchin.canonical-json.v1`, SHA-256 digests, and `record_signature` / payload hash linkage. Chain anchoring, x402, USDC, Stripe checkout, refunds, and settlement are readiness-gated; inspect API readiness and ledger records before using those paths in a product.
 
 ```bash
-node packages/vaas-sdk-ts/dist/cli.js verify <receipt-file-or-record-id> \
-  --endpoint https://api.batchin.tech
+node packages/vaas-sdk-ts/bin/vaas-verify.mjs verify \
+  --receipt receipt.json \
+  --evidence evidence.json
 ```
 
 ## MCP

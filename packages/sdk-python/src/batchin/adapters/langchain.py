@@ -4,8 +4,22 @@ Enables one-line integration with LangChain and LangGraph for BatchIn's authenti
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 from batchin.client import BatchIn
+
+
+class BatchInAIMessage:
+    def __init__(self, text: str, raw: Dict[str, Any]) -> None:
+        self.content = text
+        self.response_metadata = {
+            "model": raw.get("model", ""),
+            "id": raw.get("id", ""),
+            "usage": raw.get("usage", {}),
+            "vaas_record_id": raw.get("vaas_record_id"),
+        }
+
+    def __repr__(self) -> str:
+        return f"BatchInAIMessage(content={self.content!r})"
 
 
 class ChatBatchIn:
@@ -27,7 +41,7 @@ class ChatBatchIn:
         self.client = BatchIn(api_key=api_key, base_url=base_url)
         self.extra_kwargs = kwargs
 
-    def invoke(self, input_data: Any, **kwargs: Any) -> Any:
+    def _build_payload(self, input_data: Any, **kwargs: Any) -> Dict[str, Any]:
         messages: List[Dict[str, str]] = []
         if isinstance(input_data, str):
             messages = [{"role": "user", "content": input_data}]
@@ -55,22 +69,21 @@ class ChatBatchIn:
         }
         if self.temperature is not None and "temperature" not in payload:
             payload["temperature"] = self.temperature
+        return payload
 
+    def invoke(self, input_data: Any, **kwargs: Any) -> BatchInAIMessage:
+        payload = self._build_payload(input_data, **kwargs)
+        payload["stream"] = False
         res = self.client.chat.completions.create(**payload)
+        assert isinstance(res, dict)
         content = res.get("choices", [{}])[0].get("message", {}).get("content", "")
-
-        # Return a response object mimicking LangChain AIMessage
-        class BatchInAIMessage:
-            def __init__(self, text: str, raw: Dict[str, Any]) -> None:
-                self.content = text
-                self.response_metadata = {
-                    "model": raw.get("model", ""),
-                    "id": raw.get("id", ""),
-                    "usage": raw.get("usage", {}),
-                    "vaas_record_id": raw.get("vaas_record_id"),
-                }
-
-            def __repr__(self) -> str:
-                return f"BatchInAIMessage(content={self.content!r})"
-
         return BatchInAIMessage(content, res)
+
+    def stream(self, input_data: Any, **kwargs: Any) -> Iterator[BatchInAIMessage]:
+        payload = self._build_payload(input_data, **kwargs)
+        payload["stream"] = True
+        chunks = self.client.chat.completions.create(**payload)
+        for chunk in chunks:
+            delta = chunk.get("choices", [{}])[0].get("delta", {}).get("content", "")
+            if delta:
+                yield BatchInAIMessage(delta, chunk)

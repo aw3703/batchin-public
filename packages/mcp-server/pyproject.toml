@@ -1,10 +1,14 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
 [project]
 name = "batchin-mcp-server"
-version = "0.2.0"
+version = "0.2.1"
 description = "BatchIn MCP connector for authenticated developer workflows"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 keywords = ["batchin", "mcp", "model-context-protocol", "ai", "integration"]
 
 [project.urls]
@@ -15,6 +19,9 @@ MCPManifest = "https://batchin.tech/.well-known/mcp"
 
 [project.scripts]
 batchin-mcp-server = "batchin_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/batchin_mcp"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

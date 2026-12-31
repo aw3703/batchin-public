@@ -10,7 +10,7 @@ body:
     id: model_name
     attributes:
       label: Model Name / ID
-      description: The canonical name or identifier of the model (e.g. `deepseek-v4`, `qwen3.8-max`, `claude-4-sonnet`).
+      description: The canonical name or identifier of the model (e.g. `deepseek-v4-pro`, `qwen3.8-max`, `kimi-k3.1-pro`).
       placeholder: "e.g., deepseek-v4-pro"
     validations:
       required: true

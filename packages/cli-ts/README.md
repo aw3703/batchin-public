@@ -6,13 +6,13 @@ Official command-line interface for the **BatchIn AI Inference Control Plane**.
 
 ## Installation
 
-Build and link from this monorepo (packages are distributed from GitHub source):
+Build and run from this monorepo (packages are distributed from GitHub source):
 
 ```bash
 git clone https://github.com/aw3703/batchin-public.git
 cd batchin-public
 npm ci && npm run build
-node packages/cli-ts/dist/index.js --help
+node packages/cli-ts/dist/cli.js --help
 ```
 
 ---
@@ -25,20 +25,22 @@ node packages/cli-ts/dist/index.js --help
 batchin models
 ```
 
-### 2. Interactive Terminal Chat Testing
+### 2. Chat Testing (JSON or Text)
 
 ```bash
-batchin models
-batchin chat "Explain optimistic rollups in one sentence" --model <model-id-from-catalog>
+batchin chat --model deepseek-v4.1-flash "Explain optimistic rollups in one sentence."
+batchin chat --model deepseek-v4.1-flash --json "Return OK"
 ```
 
-### 3. Cryptographic VaaS Receipt Verification
+### 3. Cryptographic VaaS Receipt Verification (Online or Offline)
 
 ```bash
-batchin verify rec_98bf12
-```
+# Hosted verification
+batchin verify vaas_98bf12
 
-Outputs the evidence returned by the API. A chain anchor is shown only when the hosted readiness and receipt responses confirm one; a local fixture or HTTP 200 is not proof of settlement.
+# Offline RFC 8032 Ed25519 bundle verification (no API key or network required)
+batchin verify --receipt receipt.json --evidence evidence.json [--public-key ed25519:pk_...]
+```
 
 ### 4. Diagnostics & Connectivity Check
 
@@ -46,13 +48,9 @@ Outputs the evidence returned by the API. A chain anchor is shown only when the 
 batchin doctor
 ```
 
-Tests API endpoint connectivity, authentication status, and network latency.
-
 ---
 
 ## Configuration
-
-Set environment variables:
 
 ```bash
 export BATCHIN_API_KEY="your-api-key"

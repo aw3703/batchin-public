@@ -2,7 +2,7 @@
 
 > Verification-first AI inference developer platform.
 
-This repository contains public SDKs, a CLI, an MCP connector, and VaaS receipt verification clients. The private BatchIn control plane owns provider routing, model availability, pricing, billing, payment readiness, and customer data.
+This repository contains public SDKs, a CLI, an MCP connector, offline VaaS receipt verification clients, JSON repair tooling, and prompt security utilities. The private BatchIn control plane owns provider routing, model availability, pricing, billing, payment readiness, and customer data.
 
 ## Runtime truth
 
@@ -13,12 +13,13 @@ The same evidence boundary applies to multimodal tasks, Stripe, x402, USDC, VaaS
 ## Packages
 
 - `@batchin/sdk` (TypeScript): authenticated requests, streaming, model discovery, and usage metadata.
-- `@batchin/ai-sdk` (Vercel AI SDK): provider adapter.
-- `batchin` (Python): authenticated client and framework adapters.
-- `@batchin/cli`: authenticated API checks and model discovery.
+- `@batchin/ai-sdk` (Vercel AI SDK): provider adapter with `doGenerate` and SSE `doStream` translation.
+- `batchin` (Python): authenticated sync/async client and LangChain adapter.
+- `@batchin/cli`: authenticated API checks, quotes, traces, and offline/online VaaS verification.
 - `batchin-mcp-server`: catalog, inference, pricing, trace, and receipt workflows.
-- `@batchin/vaas` and `batchin-vaas`: receipt and evidence verification.
-- `@batchin/contracts`: public Solidity interfaces; verify deployment status before use.
+- `@batchin/vaas` and `batchin-vaas`: offline & API RFC 8032 Ed25519 receipt and evidence verification clients.
+- `@batchin/json-auto-healer` / `batchin-json-auto-healer`: zero-token string-aware PDA JSON repair engine.
+- `batchin-resilience`: zero-dependency hedged TTFT racing and local ZDR secret/PII scanner (`batchin-guard`).
 
 ## Quickstart / Install
 
@@ -35,11 +36,11 @@ export ANTHROPIC_API_KEY="bi_live_..."
 export ANTHROPIC_MODEL="kimi-k3.1-pro"
 ```
 
-Or build the workspace packages directly from source (npm/PyPI registry publication pending):
+Or build the workspace packages directly from source:
 
 ```bash
 git clone https://github.com/aw3703/batchin-public.git
-cd batchin-public && npm install && npm run test:ts
+cd batchin-public && npm ci && npm run test
 ```
 
 See [README.md](README.md), package READMEs, and the [OpenAPI reference](https://api.batchin.tech/openapi.json) for request contracts. Package tests use deterministic fixtures and mocked transports and do not prove live provider or payment readiness.

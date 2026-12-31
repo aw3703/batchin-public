@@ -11,7 +11,7 @@ Security fixes and cryptographic updates are maintained on `main` and the latest
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability or cryptographic flaw within BatchIn SDKs, MCP servers, smart contracts, or infrastructure:
+If you discover a security vulnerability or cryptographic flaw within BatchIn SDKs, MCP servers, verification libraries, or infrastructure:
 
 1. **Do NOT open a public GitHub issue**.
 2. Send a detailed report to **`security@batchin.tech`**.

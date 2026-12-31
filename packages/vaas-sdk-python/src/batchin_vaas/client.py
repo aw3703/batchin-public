@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -40,22 +41,27 @@ class VaasClient:
         return response.json()
 
     def verify_signature(self, record_id: str) -> dict[str, Any]:
-        return self._get(f"/v1/audit/{record_id}/verify")
+        safe_id = quote(record_id, safe="")
+        return self._get(f"/v1/audit/{safe_id}/verify")
 
     def get_audit(self, record_id: str) -> dict[str, Any]:
-        return self._get(f"/v1/audit/{record_id}")
+        safe_id = quote(record_id, safe="")
+        return self._get(f"/v1/audit/{safe_id}")
 
     def get_chain(self) -> dict[str, Any]:
         return self._get("/v1/audit/chain/integrity")
 
     def get_evidence(self, record_id: str) -> dict[str, Any]:
-        return self._get(f"/v1/audit/{record_id}/evidence")
+        safe_id = quote(record_id, safe="")
+        return self._get(f"/v1/audit/{safe_id}/evidence")
 
     def get_receipt(self, record_id: str) -> dict[str, Any]:
-        return self._get(f"/v1/audit/{record_id}/receipt")
+        safe_id = quote(record_id, safe="")
+        return self._get(f"/v1/audit/{safe_id}/receipt")
 
     def get_bundle(self, record_id: str) -> dict[str, Any]:
-        return self._get(f"/v1/audit/{record_id}/bundle")
+        safe_id = quote(record_id, safe="")
+        return self._get(f"/v1/audit/{safe_id}/bundle")
 
     def verify_bundle(self, *, receipt: dict[str, Any], evidence: dict[str, Any]) -> dict[str, Any]:
         return self._post("/v1/audit/verify-bundle", {"receipt": receipt, "evidence": evidence})

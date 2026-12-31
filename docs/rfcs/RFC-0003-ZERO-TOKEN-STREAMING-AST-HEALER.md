@@ -1,73 +1,41 @@
-# RFC-0003: Zero-Token Streaming JSON AST Auto-Healer
+# RFC-0003: Zero-Token String-Aware PDA JSON Auto-Healer
 
 - **RFC Number**: 0003
-- **Title**: Zero-Token Streaming JSON AST Auto-Healer Specification
+- **Title**: Zero-Token String-Aware PDA JSON Auto-Healer Specification
 - **Authors**: BatchIn Architecture Working Group (`architect@batchin.tech`)
 - **Status**: Implemented / Standard
 - **Created**: 2026-04-18
-- **Updated**: 2026-10-03
+- **Updated**: 2026-12-31
 
 ---
 
 ## 1. Abstract
 
-Large Language Models (LLMs) frequently truncate JSON outputs due to maximum token limits, context boundary evictions, or syntax deviations (e.g. omitting terminal closing braces `}`, square brackets `]`, trailing commas `,`, or encapsulating payloads within markdown code fences ````json ... ````). In autonomous multi-agent pipelines, unhandled JSON parse exceptions trigger cascade failures or force costly re-prompt loops ($O(N)$ extra latency and token spend).
+LLM tool calls and structured responses frequently break standard JSON parsers due to context-window truncation, markdown code fences, conversational preambles/postscripts, unquoted keys, single-quoted strings, missing commas, trailing commas, or unescaped double quotes inside string values.
 
-This RFC specifies the **Zero-Token Streaming JSON AST Auto-Healer**, an $O(1)$ space, single-pass Pushdown Automaton (PDA) parser that repairs truncated or malformed JSON payloads in client memory before schema validation, requiring **zero upstream LLM re-prompting** and incurring **zero extra token cost**.
-
----
-
-## 2. State Machine Specification
-
-```
-   ┌──────────────┐     Markdown Fence ```json     ┌────────────────────────┐
-   │ Initial S0   ├───────────────────────────────►│ Strip Markdown Headers  │
-   └──────┬───────┘                                └───────────┬────────────┘
-          │                                                    │
-          ▼                                                    ▼
-   ┌────────────────────────────────────────────────────────────────────────┐
-   │                  Pushdown Automaton (PDA) Tokenizer                    │
-   │  - Track nesting stack: S = [ '{', '[', '"', ... ]                    │
-   │  - Track escape sequences: in_escape flag                              │
-   │  - Track trailing commas: pending_comma flag                           │
-   └───────────────────────────────────┬────────────────────────────────────┘
-                                       │ EOF encountered
-                                       ▼
-   ┌────────────────────────────────────────────────────────────────────────┐
-   │                          Synthesis & Repair                            │
-   │  1. In string literal? -> Synthesize terminal closing quote `"`        │
-   │  2. Trailing comma? -> Pop / erase comma                               │
-   │  3. Pop nesting stack in LIFO order:                                   │
-   │     - '{' -> Append '}'                                                │
-   │     - '[' -> Append ']'                                                │
-   └───────────────────────────────────┬────────────────────────────────────┘
-                                       │
-                                       ▼
-   ┌────────────────────────────────────────────────────────────────────────┐
-   │                     Deterministic Valid JSON Output                    │
-   └────────────────────────────────────────────────────────────────────────┘
-```
+This RFC specifies a **single-pass, linear-time, string-aware Pushdown Automaton (PDA) lexer** implemented offline in both TypeScript and Python (`packages/json-auto-healer`). Unlike regex-based postprocessors, token boundaries ensure URLs, colons, single quotes, keywords, and delimiters **inside** JSON string literals remain untouched.
 
 ---
 
-## 3. Algorithmic Invariants
+## 2. Repair Stages
 
-1. **Markdown Fence Stripping**: If input begins with ````json`, ````, or leading conversational text (`Here is the JSON:`), the parser skips non-structural prefix bytes until the first `{` or `[`.
-2. **Pushdown Automaton Stack**:
-   - Encountering `{` pushes `OBJECT` to stack.
-   - Encountering `[` pushes `ARRAY` to stack.
-   - Encountering unescaped `"` toggles `IN_STRING`.
-   - Matching `}` or `]` pops the respective frame.
-3. **Truncated Termination**:
-   - If EOF is reached while `IN_STRING` is true, a closing quote `"` is synthesized.
-   - If a trailing comma precedes EOF or closing tokens, it is pruned.
-   - Unclosed structural scopes are synthesized in exact reverse order of the stack.
+1. **Linear-Time Fence & Preamble Stripping**:
+   Extract fenced code blocks via substring indexing (avoiding catastrophic backtracking), handle truncated fences lacking a closing ```` ``` ````, or slice from the first `{` or `[`.
+2. **Valid-JSON Fast Path**:
+   Attempt strict `JSON.parse` / `json.loads` first so well-formed payloads pass through unmodified.
+3. **String-Aware Lexer & Container Stack**:
+   - Track container nesting (`{` / `[`) and parser expectation (`VALUE`, `KEY_OR_CLOSE`, `COLON`, `COMMA_OR_CLOSE`).
+   - Preserve contents of `"..."` string literals; normalize `'...'` outside double-quoted strings; escape unescaped inner `"` when lookahead indicates non-structural string continuation; drop odd trailing `\` escape sequences immediately before EOF.
+   - Quote bare identifier keys only in object-key position outside strings; inject missing commas between adjacent properties/items; strip trailing commas before closers or EOF.
+   - Stop structural emission once the balanced root container closes, discarding trailing conversational postscripts.
+   - Synthesize missing `: null` values for cut-off object keys/colons and pop remaining containers in LIFO order.
+4. **Schema Validation & Default Injection**:
+   Verify container type (`array` vs `object` vs primitive) before applying missing-property defaults to plain objects (`__proto__`, `constructor`, `prototype` explicitly skipped).
 
 ---
 
-## 4. Performance Guarantees
+## 3. Complexity
 
-- **Time Complexity**: $O(N)$ linear time where $N$ is input byte length.
-- **Space Complexity**: $O(D)$ where $D$ is max object nesting depth (typically $D < 32$).
-- **Throughput**: $> 1.8\text{ GB/sec}$ in TypeScript V8 and PyPy.
-- **Token Efficiency**: 100% token savings compared to error-correction prompting.
+- **Time Complexity**: $O(N)$ single pass over input length $N$ (with linear fence indexing and zero ReDoS-susceptible backtracking regexes).
+- **Space Complexity**: $O(N + D)$ for output tokens and container nesting stack depth $D$.
+- **Token Cost**: Zero additional LLM inference calls.

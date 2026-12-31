@@ -84,6 +84,26 @@ async def _fetch_first_chunk(
         raise
 
 
+async def _close_losing_task(task: asyncio.Task[Any]) -> None:
+    """Cancel a still-pending task and deterministically aclose() any already-opened losing iterator."""
+    if not task.done():
+        task.cancel()
+        try:
+            _, _, _, loser_iter, _ = await task
+            if hasattr(loser_iter, "aclose"):
+                await loser_iter.aclose()
+        except (asyncio.CancelledError, Exception):
+            pass
+        return
+    if not task.cancelled() and not task.exception():
+        try:
+            _, _, _, loser_iter, _ = task.result()
+            if hasattr(loser_iter, "aclose"):
+                await loser_iter.aclose()
+        except Exception:
+            pass
+
+
 async def _piped_stream(
     first_chunk: bytes,
     stream_iter: AsyncIterator[bytes],
@@ -166,23 +186,15 @@ async def race_hedged_streams(
             backend_url, headers, first_chunk, iterator, primary_latency_ms = primary_task.result()
             ttft_ms = primary_latency_ms
             if cancel_loser:
-                hedged_task.cancel()
+                await _close_losing_task(hedged_task)
                 cancelled_loser = True
-                try:
-                    await hedged_task
-                except (asyncio.CancelledError, Exception):
-                    pass
         elif hedged_task in done_race and not hedged_task.exception():
             winner = HedgeWinner.HEDGE.value
             backend_url, headers, first_chunk, iterator, hedge_latency_ms = hedged_task.result()
             ttft_ms = max(0.0, (time.monotonic() - overall_start_mono) * 1000)
             if cancel_loser:
-                primary_task.cancel()
+                await _close_losing_task(primary_task)
                 cancelled_loser = True
-                try:
-                    await primary_task
-                except (asyncio.CancelledError, Exception):
-                    pass
         else:
             failed_task = primary_task if primary_task in done_race else hedged_task
             remaining_task = hedged_task if primary_task in done_race else primary_task

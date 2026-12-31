@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-BatchIn Public Compliance & Zero-GPU Scan
-Ensures that public repository code and documentation strictly comply with
-US Export Control regulations, OFAC sanctions, and company policy prohibiting
-physical GPU hardware reselling or chip-specific references.
+BatchIn Public Compliance, OpSec & Zero-GPU Scan
+Ensures that public repository code and documentation comply with
+US Export Control regulations, OFAC sanctions, zero-GPU policy,
+public-only model naming rules, and upstream/private repo redaction.
 """
 
 from __future__ import annotations
@@ -37,9 +37,17 @@ PROHIBITED_TERMS = [
     r"\bsanctions\s+evasion\b",
     r"\bchip\s+smuggling\b",
     r"\bentity\s+list\s+evasion\b",
+    r"aw3703/core",
+    r"\baiearth\b",
+    r"\baioagi\b",
+    r"\bsiliconflow\b",
+    r"\bgitee\b",
+    r"\bgpt-6\.3-astra\b",
+    r"\bclaude-opus-5\.6\b",
+    r"\bclaude-sonnet-5\.6\b",
 ]
 
-# Paths/files to ignore (like git directory, build output, lockfiles, or this script itself)
+# Paths/files to ignore (git directory, build output, lockfiles, or this script itself)
 EXCLUDE_DIRS = {
     ".git",
     "node_modules",
@@ -95,10 +103,10 @@ def main() -> int:
                 total_violations += 1
 
     if total_violations > 0:
-        print(f"\n\033[91mScan failed:\033[0m Found {total_violations} compliance/zero-GPU violation(s) across {scanned_files} files.")
+        print(f"\n\033[91mScan failed:\033[0m Found {total_violations} compliance/OpSec violation(s) across {scanned_files} files.")
         return 1
 
-    print(f"\033[92m[COMPLIANCE PASS]\033[0m {scanned_files} files scanned. 0 GPU or export-controlled terms detected.")
+    print(f"\033[92m[COMPLIANCE PASS]\033[0m {scanned_files} files scanned. 0 GPU, export-control, OpSec, or leaked console model terms detected.")
     return 0
 
 

@@ -86,3 +86,7 @@ jobs:
         run: |
           cd packages/resilience-python
           python -m build
+      - name: Test build batchin-json-auto-healer
+        run: |
+          cd packages/json-auto-healer
+          python -m build

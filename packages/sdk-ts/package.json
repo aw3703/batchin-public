@@ -1,6 +1,6 @@
 {
   "name": "@batchin/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "description": "BatchIn TypeScript SDK for authenticated API workflows.",
   "license": "Apache-2.0",
@@ -22,17 +22,19 @@
   ],
   "exports": {
     ".": {
-      "types": "./src/index.d.ts",
-      "import": "./src/index.js"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     }
   },
-  "types": "./src/index.d.ts",
+  "types": "./dist/index.d.ts",
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
     "prepack": "npm run build"
   },

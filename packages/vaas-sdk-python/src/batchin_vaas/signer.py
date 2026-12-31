@@ -95,4 +95,8 @@ def sign_bundle(
         record_id=record_id,
         record_signature=evidence["signature"],
     )
+    if isinstance(evidence_payload.get("input_hash"), str) and evidence_payload["input_hash"].strip():
+        receipt["request_hash"] = evidence_payload["input_hash"]
+    if isinstance(evidence_payload.get("output_hash"), str) and evidence_payload["output_hash"].strip():
+        receipt["response_hash"] = evidence_payload["output_hash"]
     return receipt, evidence

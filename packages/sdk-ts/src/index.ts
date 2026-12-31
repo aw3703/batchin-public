@@ -90,7 +90,14 @@ export interface ModelListResponse {
   data: ModelInfo[];
 }
 
-declare const process: { env: Record<string, string | undefined> } | undefined;
+function parseSseData(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith(":") || !trimmed.startsWith("data:")) {
+    return null;
+  }
+  const rest = trimmed.slice(5);
+  return rest.startsWith(" ") ? rest.slice(1) : rest;
+}
 
 export class BatchIn {
   readonly baseUrl: string;
@@ -207,15 +214,24 @@ export class BatchIn {
       headers.set("Authorization", `Bearer ${this.apiKey}`);
     }
 
-    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ ...params, stream: true }),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeout);
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ ...params, stream: true }),
+        signal: controller.signal,
+      });
 
-    if (!response.ok || !response.body) {
-      const text = await response.text();
-      throw new BatchInError(`Stream request failed (${response.status}): ${text}`, response.status);
+      if (!response.ok || !response.body) {
+        const text = await response.text();
+        throw new BatchInError(`Stream request failed (${response.status}): ${text}`, response.status, text);
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
     }
 
     const reader = response.body.getReader();
@@ -231,206 +247,40 @@ export class BatchIn {
         buffer = lines.pop() ?? "";
 
         for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed.startsWith(":")) continue;
-          if (trimmed.startsWith("data: ")) {
-            const data = trimmed.slice(6);
-            if (data === "[DONE]") return;
-            try {
-              yield JSON.parse(data) as ChatCompletionChunk;
-            } catch {
-              // Ignore partial JSON chunks
-            }
+          const data = parseSseData(line);
+          if (data === null) continue;
+          if (data === "[DONE]") return;
+          try {
+            yield JSON.parse(data) as ChatCompletionChunk;
+          } catch {
+            // Skip malformed/keepalive frames
+          }
+        }
+      }
+
+      // Flush decoder and any final line lacking a trailing newline
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        for (const line of buffer.split("\n")) {
+          const data = parseSseData(line);
+          if (data === null) continue;
+          if (data === "[DONE]") return;
+          try {
+            yield JSON.parse(data) as ChatCompletionChunk;
+          } catch {
+            // Skip malformed/keepalive frames
           }
         }
       }
     } finally {
+      clearTimeout(timer);
       reader.releaseLock();
     }
   }
 }
 
-// Backward-compatible alias
 export const BatchInClient = BatchIn;
 export default BatchIn;
-
-/**
- * Agent Resilience: JSON Auto-Healer
- * Automatically recovers and completes truncated or slightly corrupted JSON tool calls.
- */
-export class JsonAutoHealer {
-  static repair<T = any>(raw: string): T {
-    if (!raw || typeof raw !== "string") {
-      throw new Error("Invalid JSON input for Auto-Healer");
-    }
-
-    let text = raw.trim();
-
-    // 1. Strip markdown fences if present (linear-time, no backtracking regex)
-    if (text.startsWith("```")) {
-      text = text.slice(3);
-      if (text.slice(0, 4).toLowerCase() === "json") {
-        text = text.slice(4);
-      }
-      text = text.trim();
-      if (text.endsWith("```")) {
-        text = text.slice(0, -3).trim();
-      }
-    }
-
-    // Try direct parse first
-    try {
-      return JSON.parse(text) as T;
-    } catch {
-      // Continue to healing heuristics
-    }
-
-    // 2. Find start of JSON structure
-    const firstBrace = text.indexOf("{");
-    const firstBracket = text.indexOf("[");
-    let startIndex = -1;
-
-    if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
-      startIndex = firstBrace;
-    } else if (firstBracket !== -1) {
-      startIndex = firstBracket;
-    }
-
-    if (startIndex !== -1) {
-      text = text.slice(startIndex);
-    }
-
-    // 3. Remove trailing commas before quotes or EOF
-    text = text.replace(/,\s*([}\]])/g, "$1").replace(/,\s*$/g, "");
-
-    // 4. Balance open brackets and quotes
-    let inString = false;
-    let escape = false;
-    const stack: string[] = [];
-
-    for (let i = 0; i < text.length; i++) {
-      const char = text[i];
-      if (escape) {
-        escape = false;
-        continue;
-      }
-      if (char === "\\") {
-        escape = true;
-        continue;
-      }
-      if (char === '"') {
-        inString = !inString;
-        continue;
-      }
-      if (!inString) {
-        if (char === "{" || char === "[") {
-          stack.push(char);
-        } else if (char === "}" && stack[stack.length - 1] === "{") {
-          stack.pop();
-        } else if (char === "]" && stack[stack.length - 1] === "[") {
-          stack.pop();
-        }
-      }
-    }
-
-    if (inString) {
-      text += '"';
-    }
-
-    // Clean any trailing comma after closing string
-    text = text.replace(/,\s*$/, "");
-
-    while (stack.length > 0) {
-      const open = stack.pop();
-      if (open === "{") {
-        text += "}";
-      } else if (open === "[") {
-        text += "]";
-      }
-    }
-
-    return JSON.parse(text) as T;
-  }
-}
-
-/**
- * Agent Resilience: Hedged Dual-Dispatch
- * Mitigates P95/P99 long tail latency pauses by dispatching a hedged backup request
- * if the primary model does not respond within hedgeDelayMs.
- */
-export class HedgedDualDispatch {
-  constructor(
-    private readonly client: BatchIn,
-    private readonly hedgeDelayMs: number = 350
-  ) {}
-
-  async execute(options: {
-    primaryModel: string;
-    backupModel: string;
-    messages: ChatMessage[];
-    [key: string]: unknown;
-  }): Promise<ChatCompletion> {
-    const { primaryModel, backupModel, messages, ...rest } = options;
-
-    return new Promise<ChatCompletion>((resolve, reject) => {
-      let resolved = false;
-      let primaryFailed = false;
-      let backupFailed = false;
-      let primaryError: unknown;
-      let backupError: unknown;
-
-      const triggerPrimary = async () => {
-        try {
-          const res = (await this.client.chat.completions.create({
-            ...rest,
-            model: primaryModel,
-            messages,
-          })) as ChatCompletion;
-          if (!resolved) {
-            resolved = true;
-            resolve(res);
-          }
-        } catch (err) {
-          primaryFailed = true;
-          primaryError = err;
-          if (backupFailed && !resolved) {
-            resolved = true;
-            reject(new Error(`Both primary and backup models failed: ${primaryError}, ${backupError}`));
-          }
-        }
-      };
-
-      const triggerBackup = async () => {
-        try {
-          const res = (await this.client.chat.completions.create({
-            ...rest,
-            model: backupModel,
-            messages,
-          })) as ChatCompletion;
-          if (!resolved) {
-            resolved = true;
-            resolve(res);
-          }
-        } catch (err) {
-          backupFailed = true;
-          backupError = err;
-          if (primaryFailed && !resolved) {
-            resolved = true;
-            reject(new Error(`Both primary and backup models failed: ${primaryError}, ${backupError}`));
-          }
-        }
-      };
-
-      triggerPrimary();
-
-      setTimeout(() => {
-        if (!resolved && !primaryFailed) {
-          triggerBackup();
-        }
-      }, this.hedgeDelayMs);
-    });
-  }
-}
 
 /**
  * OpenTelemetry (CNCF GenAI v1.28+) Semantic Conventions Helper

@@ -13,7 +13,9 @@
   },
   "files": [
     "dist",
+    "pyproject.toml",
     "src/healer.py",
+    "src/batchin_json_healer",
     "README.md"
   ],
   "scripts": {

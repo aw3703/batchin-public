@@ -28,12 +28,14 @@ jobs:
       - run: python3 benchmarks/altdata-sample/run_eval.py --agent reference
       - run: |
           python -m pip install --upgrade pip
-          python -m pip install build pytest pytest-asyncio httpx pynacl
-          python -m pip install -e packages/sdk-python -e packages/vaas-sdk-python -e packages/mcp-server
+          python -m pip install build hatchling pytest pytest-asyncio httpx pynacl
+          python -m pip install -e packages/sdk-python -e packages/vaas-sdk-python -e packages/mcp-server -e packages/resilience-python -e packages/json-auto-healer
       - run: python -m pytest -q
       - run: python -m build packages/sdk-python
       - run: python -m build packages/vaas-sdk-python
       - run: python -m build packages/mcp-server
+      - run: python -m build packages/resilience-python
+      - run: python -m build packages/json-auto-healer
       - run: python -m build benchmarks/altdata-sample
       - uses: actions/upload-artifact@v7
         with:
@@ -49,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [sdk-ts, ai-sdk, cli-ts, vaas-sdk-ts]
+        package: [sdk-ts, ai-sdk, cli-ts, vaas-sdk-ts, json-auto-healer]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

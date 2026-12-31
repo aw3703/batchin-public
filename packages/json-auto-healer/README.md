@@ -1,122 +1,78 @@
 # @batchin/json-auto-healer
 
-> Deterministic, sub-millisecond, zero-token JSON Auto-Healer & BNF Grammar Repair Engine for LLMs and autonomous agents.
+> Deterministic, zero-token Pushdown Automaton (PDA) JSON repair engine in TypeScript and Python for LLM tool calls and structured outputs.
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](../../LICENSE)
-[![Pass Rate](https://img.shields.io/badge/Benchmark_Pass_Rate-100%25-brightgreen.svg)](tests/fixtures/pathological_json_100.json)
+[![Fixture Suite](https://img.shields.io/badge/Fixture_Suite-100_Cases-brightgreen.svg)](tests/fixtures/pathological_json_100.json)
 [![Tokens](https://img.shields.io/badge/LLM_Tokens_Consumed-0-purple.svg)](#-why-it-matters)
-[![Latency](https://img.shields.io/badge/P50_Latency-0.005ms-blue.svg)](#-pathological-benchmark-results)
 
 ---
 
-## ⚡ Why It Matters
+## Why It Matters
 
-When building autonomous agents and structured extraction pipelines, Large Language Models (including GPT-4o, Claude Sonnet 5.5, DeepSeek V4, and Qwen 3.8 Max) frequently fail with downstream `JSON.parse` exceptions due to:
+When building autonomous agents and structured extraction pipelines with open-weight frontier models (`deepseek-v4-pro`, `deepseek-v4.1-flash`, `kimi-k3.1-pro`, `glm-5.4`, `qwen3.8-max`), downstream `JSON.parse` / `json.loads` calls can still fail on:
 
-1. **Context Cutoffs**: Output abruptly terminates mid-string, mid-key, or deep inside nested objects at token limits.
-2. **Conversational Prose**: The model inserts preambles (`"Sure! Here is the JSON you requested:"`) or markdown codeblocks (````json ... ````).
-3. **Syntax Defects**: Unquoted keys (`{status: "ok"}`), single quotes (`{'key': 'value'}`), unescaped double quotes (`{"title": "The "Pro" Edition"}`), trailing commas, or missing line commas.
-4. **Missing Schema Fields**: Model omits required keys, crashing strict Pydantic / Zod validators.
-
-### The Conventional Workaround (Costly & Slow):
-Re-prompting the LLM to fix the JSON costs **~1,000–4,000 tokens** and introduces an extra **1.5s–4.0s of tail latency** per retry.
-
-### The BatchIn Solution:
-**Zero tokens, pure client-side deterministic FSM & regex AST repair executed in `< 0.02ms` with a 100.0% pass rate on pathological failure sets.**
+1. **Context Cutoffs**: Output abruptly terminates mid-string, mid-escape (`\`), mid-key, or deep inside nested containers.
+2. **Conversational Prose & Fences**: Preamble text, markdown fences (` ```json ... ``` `), or trailing conversational postscripts after balanced JSON.
+3. **Syntax Defects**: Unquoted object keys, single-quoted keys/values, unescaped double quotes inside values, and trailing or missing commas — repaired with a **string-aware lexer** so URLs, colons, and keywords inside string values stay intact.
+4. **Schema Type Checks & Default Injection**: Rejects container type mismatches cleanly while optionally injecting schema defaults for missing required object keys.
 
 ---
 
-## 📊 Pathological Benchmark Results (100 Real-World Cases)
+## Included Benchmark Suite (100 Fixture Cases)
 
-Evaluated against 100 pathological broken JSON fixtures:
+Run the deterministic local fixture suite directly (`tests/fixtures/pathological_json_100.json`):
 - 40 Context-window cutoffs at arbitrary character offsets
 - 20 Conversational preambles and markdown fences
-- 20 Severe syntax defects (unescaped quotes, unquoted keys, illegal commas)
+- 20 Syntax defects (unescaped quotes, unquoted keys, illegal commas)
 - 20 Truncated agent tool calls requiring JSON Schema default injection
-
-```text
-================================================================================
-   BatchIn Zero-Token JSON Auto-Healer - 100 Pathological Case Benchmark Suite
-================================================================================
-Loaded 100 pathological cases across 4 failure categories:
- - Context Length Truncation (40)
- - Markdown Fences & Prose Wrappers (20)
- - Syntax Defects (Single quotes, missing/trailing commas, unescaped quotes) (20)
- - Agent Tool Call Cutoffs & Schema Injections (20)
-
---------------------------------------------------------------------------------
- BENCHMARK RESULTS:
---------------------------------------------------------------------------------
- Standard JSON.parse Pass Rate : 10 / 100 (10.0%)
- Auto-Healer Pass Rate         : 100 / 100 (100.0%)
- Average Repair Latency        : 0.016 ms
- P50 Latency                   : 0.005 ms
- P95 Latency                   : 0.022 ms
- P99 Latency                   : 0.548 ms
- LLM Tokens Consumed           : 0 Tokens (100% Client-Side Deterministic)
---------------------------------------------------------------------------------
-```
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### TypeScript / JavaScript
 
 ```typescript
 import { autoHealJson } from "@batchin/json-auto-healer";
 
-// Simulated truncated LLM output
-const truncatedRaw = `Sure! Here is the response:
+const truncatedRaw = `Here is the response:
 \`\`\`json
 {
-  title: "The "Super" Fast Inference Gateway",
+  title: "The "Fast" Inference Gateway",
   status: 'active',
   metrics: {
-    latency: 12.5,
     models: ["deepseek-v4-pro", "qwen3.8-max",
 `;
 
 const result = autoHealJson(truncatedRaw);
-
-console.log(result.ok); // true
-console.log(result.latencyMs); // 0.015 ms
-console.log(result.parsed);
-/*
-{
-  title: 'The "Super" Fast Inference Gateway',
-  status: 'active',
-  metrics: {
-    latency: 12.5,
-    models: ['deepseek-v4-pro', 'qwen3.8-max']
-  }
+if (result.ok) {
+  console.log(result.parsed, result.fixes);
 }
-*/
 ```
 
 ### Python (Zero Dependencies)
 
 ```python
-from packages.json_auto_healer.src.healer import auto_heal_json
+from batchin_json_healer import auto_heal_json
 
 raw = """```json
 {"action": "deploy_cluster", "params": {"nodes": 4, "region": "us-east"
 """
 
 result = auto_heal_json(raw)
-print(result.ok)         # True
-print(result.latency_ms) # 0.021 ms
-print(result.parsed)     # {'action': 'deploy_cluster', 'params': {'nodes': 4, 'region': 'us-east'}}
+print(result.ok, result.parsed)
 ```
 
 ---
 
-## 🧪 Running the Benchmark Locally
+## Running Tests & Benchmarks Locally
 
 ```bash
-# Run TypeScript benchmark
-npx tsx tests/benchmark.ts
+# TypeScript tests
+npm --workspace packages/json-auto-healer test
 
-# Run Python benchmark
-python3 tests/benchmark.py
+# Python tests & 100-fixture benchmark
+python3 packages/json-auto-healer/tests/benchmark.py
+python3 -m pytest -q packages/json-auto-healer/tests
 ```

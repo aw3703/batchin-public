@@ -12,4 +12,4 @@ export OPENAI_BASE_URL="https://api.batchin.tech/v1"
 export OPENAI_API_KEY="${BATCHIN_API_KEY}"
 
 echo "BatchIn configured: ANTHROPIC_MODEL=${ANTHROPIC_MODEL}"
-echo "Recommended frontier models: kimi-k3.1-pro | kimi-k3.2-flash | glm-5.4 | deepseek-v4-pro | deepseek-v4.1-flash | qwen3.8-max | gpt-6.3-astra"
+echo "Public models: kimi-k3.1-pro | kimi-k3.2-flash | glm-5.4 | glm-5.3 | glm-5.3-flash | deepseek-v4-pro | deepseek-v4.1-flash | qwen3.8-max | qwen3.8-flash"

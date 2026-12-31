@@ -9,11 +9,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
 JSON_RPC_VERSION = "2.0"
-SERVER_VERSION = "0.2.0"
+SERVER_VERSION = "0.2.1"
+SUPPORTED_PROTOCOL_VERSIONS = {"2025-06-18", "2025-03-26", "2024-11-05"}
 DEFAULT_API_BASE_URL = "https://api.batchin.tech"
 
 TOOLS = [
@@ -21,8 +22,8 @@ TOOLS = [
         "name": "chat_completion",
         "description": (
             "Run a synchronous, USD-billed OpenAI-compatible chat completion via POST /v1/chat/completions "
-            "on frontier open-weight & multimodal models (kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, "
-            "deepseek-v4.1-flash, qwen3.8-max, gpt-6.3-astra). Use this tool for interactive, single-request inference; "
+            "on open-weight frontier & multimodal models (kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, "
+            "deepseek-v4.1-flash, qwen3.8-max). Use this tool for interactive, single-request inference; "
             "use batch_submit instead for high-volume asynchronous jobs, quote or batchin_query_pricing "
             "beforehand to estimate USD cost, and batchin_model_fallback to pick an available model chain. "
             "Each billable call deducts USD from workspace balance and returns an OpenAI completion object "
@@ -34,7 +35,7 @@ TOOLS = [
             "properties": {
                 "model": {
                     "type": "string",
-                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, gpt-6.3-astra).",
+                    "description": "Model ID from batchin_query_pricing or /v1/models (e.g. kimi-k3.1-pro, kimi-k3.2-flash, glm-5.4, deepseek-v4-pro, qwen3.8-max).",
                 },
                 "messages": {
                     "type": "array",
@@ -480,6 +481,11 @@ def _load_client_config(*, allow_anonymous: bool = False) -> BatchInClientConfig
     base_url = (os.getenv("BATCHIN_API_BASE_URL") or DEFAULT_API_BASE_URL).strip().rstrip("/")
     if base_url.endswith("/v1"):
         base_url = base_url[:-3]
+    parsed_url = urlparse(base_url)
+    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+        raise BatchInClientError(
+            "BATCHIN_API_BASE_URL must be a valid http:// or https:// URL."
+        )
     timeout_raw = os.getenv("BATCHIN_TIMEOUT_SECONDS", "30").strip()
     try:
         timeout_seconds = max(1.0, float(timeout_raw))
@@ -631,6 +637,7 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
     if name == "batch_submit":
         try:
             payload = {key: value for key, value in arguments.items() if value is not None}
+            payload["input_file_id"] = _required(arguments, "input_file_id")
             return _json_tool_result(_request_json("POST", "/v1/batches", body=payload))
         except Exception as exc:
             return _tool_error(exc)
@@ -655,13 +662,13 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             return _tool_error(exc)
     if name == "vaas_verify_receipt":
         try:
-            record_id = _required(arguments, "record_id")
+            record_id = quote(str(_required(arguments, "record_id")), safe="")
             return _json_tool_result(_request_json("GET", f"/v1/vaas/verify/{record_id}"))
         except Exception as exc:
             return _tool_error(exc)
     if name == "vaas_get_receipt":
         try:
-            record_id = _required(arguments, "record_id")
+            record_id = quote(str(_required(arguments, "record_id")), safe="")
             return _json_tool_result(_request_json("GET", f"/v1/vaas/{record_id}/bundle"))
         except Exception as exc:
             return _tool_error(exc)
@@ -683,8 +690,8 @@ def _handle_tool_call(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]
             models_data = _request_json("GET", "/v1/models", allow_anonymous=True)
             reasoning_tier = str(arguments.get("tier") or "high").lower()
             fallbacks = {
-                "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "gpt-6.3-astra", "qwen3.8-max"],
-                "mid": ["kimi-k3.2-flash", "glm-5.4", "deepseek-v4.1-flash", "kimi-k3"],
+                "high": ["kimi-k3.1-pro", "deepseek-v4-pro", "glm-5.4", "qwen3.8-max"],
+                "mid": ["kimi-k3.2-flash", "glm-5.3", "deepseek-v4.1-flash"],
                 "low": ["deepseek-v4.1-flash", "qwen3.8-flash", "glm-5.3-flash"],
             }
             chain = fallbacks.get(reasoning_tier, fallbacks["mid"])
@@ -709,10 +716,13 @@ def handle_request(request: Mapping[str, Any]) -> dict[str, Any] | None:
 
     method = request.get("method")
     if method == "initialize":
+        params = request.get("params") if isinstance(request.get("params"), Mapping) else {}
+        requested_ver = params.get("protocolVersion") if isinstance(params, Mapping) else None
+        protocol_version = requested_ver if isinstance(requested_ver, str) and requested_ver in SUPPORTED_PROTOCOL_VERSIONS else "2024-11-05"
         return _ok(
             request_id,
             {
-                "protocolVersion": "2024-11-05",
+                "protocolVersion": protocol_version,
                 "serverInfo": {"name": "batchin-mcp-server", "version": SERVER_VERSION},
                 "capabilities": {"tools": {}, "resources": {}},
             },

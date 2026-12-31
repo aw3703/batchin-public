@@ -14,7 +14,7 @@ Use this skill whenever an LLM completion or tool call fails `JSON.parse` / `jso
 
 ### Python
 ```python
-from packages.json_auto_healer.src.healer import auto_heal_json
+from batchin_json_healer import auto_heal_json
 
 result = auto_heal_json(raw_llm_output, schema=optional_json_schema)
 if result.ok:

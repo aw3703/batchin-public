@@ -29,3 +29,25 @@ test("autoHealJson handles adversarial whitespace without ReDoS", () => {
   assert.deepEqual(res.parsed, { ok: true });
   assert.ok(res.latencyMs < 200);
 });
+
+test("autoHealJson preserves URLs, quotes, colons, and delimiters inside strings while stripping trailing prose", () => {
+  const resProse = autoHealJson(
+    '{"url": "https://api.batchin.tech/v1?q=\'hello\'", "note": "Keep true, next_key: 1, }", unquoted: \'v\'\n"x": 2}\n\nHope that helps!'
+  );
+  assert.equal(resProse.ok, true);
+  assert.equal(resProse.parsed.url, "https://api.batchin.tech/v1?q='hello'");
+  assert.equal(resProse.parsed.note, "Keep true, next_key: 1, }");
+  assert.equal(resProse.parsed.unquoted, "v");
+  assert.equal(resProse.parsed.x, 2);
+
+  // Odd trailing backslash before EOF inside unterminated string must not escape synthesized closing quote
+  const resBackslash = autoHealJson('{"path": "C:\\\\users\\');
+  assert.equal(resBackslash.ok, true);
+  assert.equal(resBackslash.parsed.path, "C:\\users");
+
+  // Type mismatch against array must fail schemaValid cleanly without Object.assign([], ...)
+  const resArr = autoHealJson("[1, 2, 3]", { type: "object", required: ["id"] });
+  assert.equal(resArr.ok, true);
+  assert.equal(resArr.schemaValid, false);
+  assert.ok(resArr.schemaErrors.length > 0);
+});

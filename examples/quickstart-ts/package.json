@@ -2,17 +2,19 @@
   "name": "example-quickstart-ts",
   "version": "1.0.0",
   "private": true,
-  "description": "BatchIn TypeScript SDK Quickstart Example",
+  "description": "BatchIn TypeScript SDK and Offline VaaS Quickstart Example",
   "type": "module",
   "scripts": {
     "start": "tsc && node dist/index.js",
+    "typecheck": "tsc --noEmit",
     "build": "tsc"
   },
   "dependencies": {
-    "@batchin/sdk": "^0.1.0",
-    "@batchin/vaas": "^0.1.0"
+    "@batchin/sdk": "^0.2.0",
+    "@batchin/vaas": "^0.2.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "typescript": "^7.1.2"
   }
 }

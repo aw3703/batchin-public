@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.aw3703/batchin-mcp-server",
+  "description": "Model Context Protocol server for OpenAI-compatible AI inference, batch job dispatch, Verifiable AI (VaaS) cryptographic receipts, and usage monitoring.",
+  "status": "active",
+  "repository": {
+    "url": "https://github.com/aw3703/batchin-public",
+    "source": "github",
+    "subpath": "packages/mcp-server"
+  },
+  "version": "0.2.1",
+  "remotes": [
+    {
+      "transport": {
+        "type": "sse",
+        "url": "https://api.batchin.tech/v1/mcp"
+      }
+    }
+  ],
+  "packages": [
+    {
+      "registry_type": "pypi",
+      "registry_base_url": "https://pypi.org",
+      "identifier": "batchin-mcp-server",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environment_variables": [
+        {
+          "name": "BATCHIN_API_KEY",
+          "description": "Customer API key for BatchIn Inference Gateway",
+          "required": true,
+          "is_secret": true
+        },
+        {
+          "name": "BATCHIN_API_BASE_URL",
+          "description": "Base URL of BatchIn API",
+          "default": "https://api.batchin.tech",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

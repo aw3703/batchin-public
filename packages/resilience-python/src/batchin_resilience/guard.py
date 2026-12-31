@@ -14,8 +14,27 @@ from typing import Any
 
 _EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
 _CARD_RE = re.compile(r"(?<!\w)(?:\d[ -]?){12,18}\d(?!\w)")
-_PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d().\-\s]{7,18}\d)(?!\w)")
+_PHONE_RE = re.compile(
+    r"(?<!\w)(?:"
+    r"\+[1-9]\d{6,14}"
+    r"|"
+    r"(?:\+[1-9]\d{0,2}[\s.\-])?(?:\(\d{2,4}\)|[1-9]\d{1,3})[\s.\-]\d{3,4}[\s.\-]\d{3,4}(?:[\s.\-]\d{2,4})?"
+    r")(?!\w)"
+)
 _SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+_ISO_DATE_RE = re.compile(r"^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?)?$")
+_IPV4_OR_VERSION_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){2,3}$")
+
+
+def _looks_like_phone(candidate: str) -> bool:
+    stripped = candidate.strip()
+    if _ISO_DATE_RE.match(stripped) or _IPV4_OR_VERSION_RE.match(stripped):
+        return False
+    # Reject bare dates formatted as YYYY-MM-DD HH:MM where first group is 4 digits (e.g. year 1900-2099) and separator is -
+    if re.match(r"^(?:19|20)\d{2}-\d{2}-\d{2}\b", stripped):
+        return False
+    digits = re.sub(r"\D", "", stripped)
+    return 7 <= len(digits) <= 15
 
 _NAMED_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("batchin_live_key", re.compile(r"\bbi_(?:live|test)_[A-Za-z0-9_-]{16,}\b")),
@@ -59,7 +78,10 @@ def _redact_pii_string(text: str) -> str:
         lambda m: "[REDACTED_CARD]" if _looks_like_credit_card(m.group(0)) else m.group(0),
         text,
     )
-    text = _PHONE_RE.sub("[REDACTED_PHONE]", text)
+    text = _PHONE_RE.sub(
+        lambda m: "[REDACTED_PHONE]" if _looks_like_phone(m.group(0)) else m.group(0),
+        text,
+    )
     return text
 
 

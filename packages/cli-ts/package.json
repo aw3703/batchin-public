@@ -1,8 +1,8 @@
 {
   "name": "@batchin/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
-  "description": "BatchIn CLI for authenticated API checks.",
+  "description": "BatchIn CLI for authenticated API checks and offline VaaS receipt verification.",
   "license": "Apache-2.0",
   "type": "module",
   "homepage": "https://batchin.tech",
@@ -18,17 +18,20 @@
     "batchin",
     "ai",
     "cli",
-    "integration"
+    "integration",
+    "vaas"
   ],
   "bin": {
-    "batchin": "./src/cli.js"
+    "batchin": "./dist/cli.js"
   },
   "files": [
-    "src",
+    "dist",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
     "prepack": "npm run build"
   },

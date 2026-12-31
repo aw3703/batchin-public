@@ -2,7 +2,7 @@
 
 Official TypeScript SDK and standalone CLI verifier for **BatchIn VaaS (Verifiable AI as a Service)**.
 
-Provides client-side verification of AI inference receipt evidence, input/output SHA-256 hashes, Ed25519 signatures, and Merkle inclusion proofs. Anchor requests are readiness-gated by the hosted API.
+Provides zero-dependency client-side RFC 8032 Ed25519 signing and verification (`node:crypto`), canonical JSON SHA-256 verification (`batchin.canonical-json.v1`), and Merkle inclusion proof checks — completely interoperable with `batchin-vaas` (Python) and the hosted BatchIn VaaS endpoints.
 
 ---
 
@@ -19,48 +19,59 @@ npm ci && npm run build
 Run the standalone CLI verifier from the built workspace:
 
 ```bash
-node packages/vaas-sdk-ts/dist/cli.js verify <record_id>
+# Offline Ed25519 bundle verification (no API key or network required)
+node packages/vaas-sdk-ts/bin/vaas-verify.mjs verify --receipt receipt.json --evidence evidence.json
+
+# Hosted API record verification
+node packages/vaas-sdk-ts/bin/vaas-verify.mjs verify <record_id>
 ```
 
 ---
 
 ## Usage
 
-### 1. Cryptographic Receipt Verification
+### 1. Offline RFC 8032 Ed25519 Receipt & Bundle Signing / Verification
 
 ```typescript
-import { BatchInVaaSClient, verifyMerkleProof } from "@batchin/vaas";
+import {
+  generateEd25519KeyPair,
+  signBundle,
+  verifyBundle,
+} from "@batchin/vaas";
 
-const vaas = new BatchInVaaSClient({
+const { privateKeyHex } = generateEd25519KeyPair();
+
+const { receipt, evidence } = signBundle({
+  recordId: "vaas_local_001",
+  receiptPayload: { model: "deepseek-v4.1-flash", total_tokens: 180 },
+  evidencePayload: {
+    input_hash: "sha256:...",
+    output_hash: "sha256:...",
+  },
+  privateKeyHex,
+});
+
+const result = verifyBundle({ receipt, evidence });
+console.log("Valid:", result.valid, result.checks);
+```
+
+### 2. Hosted VaaS Client Verification
+
+```typescript
+import { VaasClient } from "@batchin/vaas";
+
+const vaas = new VaasClient({
   baseUrl: "https://api.batchin.tech",
   apiKey: process.env.BATCHIN_API_KEY,
 });
 
-// Fetch and verify cryptographic bundle
-const recordId = "rec_98bf12";
-const receipt = await vaas.getReceipt(recordId);
-const evidence = await vaas.getEvidence(recordId);
+const recordId = "vaas_98bf12";
+const receipt = (await vaas.getReceipt(recordId)) as Record<string, unknown>;
+const evidence = (await vaas.getEvidence(recordId)) as Record<string, unknown>;
 
 const result = await vaas.verifyBundle({ receipt, evidence });
 console.log("Bundle verification status:", result);
 ```
-
-### 2. Anchor readiness (gated)
-
-```typescript
-// Query anchor readiness
-const readiness = await vaas.getAnchorReadiness();
-console.log("Anchor readiness:", readiness);
-
-// Request an anchor only when the readiness response permits it.
-const baseAnchor = await vaas.anchorBase(recordId);
-console.log("Base L2 anchor:", baseAnchor);
-```
-
-`queryBaseL2Attestation(recordId)` only checks whether the configured registry
-contract is deployed. It deliberately returns `verified: false` until a receipt
-hash, Merkle proof, and registry verification call are supplied; contract bytecode
-presence alone is not evidence that a particular record is anchored.
 
 ### 3. Client-Side Merkle Inclusion Proof
 
@@ -74,16 +85,4 @@ const isValid = verifyMerkleProof(
 );
 
 console.log("Merkle proof valid:", isValid);
-```
-
----
-
-## Standalone CLI Verifier
-
-```bash
-# Human-readable visual verification
-npx @batchin/vaas verify rec_98bf12
-
-# Raw JSON output for automated CI pipelines
-npx @batchin/vaas verify rec_98bf12 --json
 ```

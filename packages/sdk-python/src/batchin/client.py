@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any, AsyncIterator, Iterator, Mapping, Sequence
+from urllib.parse import quote
 import httpx
 
 
@@ -18,6 +19,23 @@ class BatchInError(Exception):
         super().__init__(message)
         self.status_code = status_code
         self.payload = payload
+
+
+def _raise_for_status(status_code: int, body_text: str) -> None:
+    if status_code == 401:
+        raise AuthenticationError("Invalid or missing BatchIn API key", status_code, body_text)
+    if status_code == 429:
+        raise RateLimitError("BatchIn rate limit or quota exceeded", status_code, body_text)
+    if status_code >= 400:
+        raise BatchInError(f"BatchIn API error ({status_code}): {body_text}", status_code, body_text)
+
+
+def _extract_sse_data(line: str) -> str | None:
+    stripped = line.strip()
+    if not stripped or stripped.startswith(":") or not stripped.startswith("data:"):
+        return None
+    payload = stripped[5:]
+    return payload[1:] if payload.startswith(" ") else payload
 
 
 class AuthenticationError(BatchInError):
@@ -76,20 +94,18 @@ class _ChatCompletions:
             headers={"Accept": "text/event-stream"},
         ) as response:
             if response.status_code != 200:
-                text = response.read().decode("utf-8")
-                raise BatchInError(f"Streaming failed with status {response.status_code}: {text}", response.status_code)
+                text = response.read().decode("utf-8", errors="replace")
+                _raise_for_status(response.status_code, text)
             for line in response.iter_lines():
-                line = line.strip()
-                if not line or line.startswith(":"):
+                data = _extract_sse_data(line)
+                if data is None:
                     continue
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        break
-                    try:
-                        yield json.loads(data)
-                    except json.JSONDecodeError:
-                        continue
+                if data == "[DONE]":
+                    break
+                try:
+                    yield json.loads(data)
+                except json.JSONDecodeError:
+                    continue
 
 
 class _AsyncChatCompletions:
@@ -138,20 +154,18 @@ class _AsyncChatCompletions:
             headers={"Accept": "text/event-stream"},
         ) as response:
             if response.status_code != 200:
-                text = (await response.aread()).decode("utf-8")
-                raise BatchInError(f"Streaming failed with status {response.status_code}: {text}", response.status_code)
+                text = (await response.aread()).decode("utf-8", errors="replace")
+                _raise_for_status(response.status_code, text)
             async for line in response.aiter_lines():
-                line = line.strip()
-                if not line or line.startswith(":"):
+                data = _extract_sse_data(line)
+                if data is None:
                     continue
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        break
-                    try:
-                        yield json.loads(data)
-                    except json.JSONDecodeError:
-                        continue
+                if data == "[DONE]":
+                    break
+                try:
+                    yield json.loads(data)
+                except json.JSONDecodeError:
+                    continue
 
 
 class _Models:
@@ -176,12 +190,12 @@ class _Usage:
     def get(self, view: str = "summary") -> dict[str, Any]:
         if isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use await client.usage.aget() in async client")
-        return self._client.request("GET", f"/usage/{view}")
+        return self._client.request("GET", f"/usage/{quote(view, safe='')}")
 
     async def aget(self, view: str = "summary") -> dict[str, Any]:
         if not isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use client.usage.get() in sync client")
-        return await self._client.request("GET", f"/usage/{view}")
+        return await self._client.request("GET", f"/usage/{quote(view, safe='')}")
 
 
 class _VaaS:
@@ -191,22 +205,22 @@ class _VaaS:
     def get_receipt(self, record_id: str) -> dict[str, Any]:
         if isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use await client.vaas.aget_receipt() in async client")
-        return self._client.request("GET", f"/audit/{record_id}/receipt")
+        return self._client.request("GET", f"/audit/{quote(record_id, safe='')}/receipt")
 
     async def aget_receipt(self, record_id: str) -> dict[str, Any]:
         if not isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use client.vaas.get_receipt() in sync client")
-        return await self._client.request("GET", f"/audit/{record_id}/receipt")
+        return await self._client.request("GET", f"/audit/{quote(record_id, safe='')}/receipt")
 
     def get_bundle(self, record_id: str) -> dict[str, Any]:
         if isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use await client.vaas.aget_bundle() in async client")
-        return self._client.request("GET", f"/vaas/{record_id}/bundle")
+        return self._client.request("GET", f"/vaas/{quote(record_id, safe='')}/bundle")
 
     async def aget_bundle(self, record_id: str) -> dict[str, Any]:
         if not isinstance(self._client, AsyncBatchIn):
             raise RuntimeError("Use client.vaas.get_bundle() in sync client")
-        return await self._client.request("GET", f"/vaas/{record_id}/bundle")
+        return await self._client.request("GET", f"/vaas/{quote(record_id, safe='')}/bundle")
 
 
 class BatchIn:

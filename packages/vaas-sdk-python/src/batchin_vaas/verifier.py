@@ -84,12 +84,35 @@ def verify_bundle(*, receipt: dict[str, Any], evidence: dict[str, Any]) -> dict[
     receipt_result = verify_receipt(receipt)
     evidence_result = verify_evidence(evidence)
     evidence_payload = evidence.get("payload") if isinstance(evidence.get("payload"), dict) else {}
+    req_hash = receipt.get("request_hash")
+    resp_hash = receipt.get("response_hash")
+    ev_input_hash = evidence_payload.get("input_hash")
+    ev_output_hash = evidence_payload.get("output_hash")
+    has_payload_hashes = any(
+        val is not None for val in (req_hash, resp_hash, ev_input_hash, ev_output_hash)
+    )
+    is_batchin_schema = str(receipt.get("schema_version") or "").startswith("https://batchin.tech/") or str(
+        evidence.get("schema_version") or ""
+    ).startswith("https://batchin.tech/")
+    if has_payload_hashes or is_batchin_schema:
+        hashes_ok = (
+            isinstance(req_hash, str)
+            and bool(req_hash.strip())
+            and req_hash == ev_input_hash
+            and isinstance(resp_hash, str)
+            and bool(resp_hash.strip())
+            and resp_hash == ev_output_hash
+        )
+    else:
+        hashes_ok = True
     linkage_ok = (
-        receipt.get("record_id") == evidence.get("record_id")
-        and receipt.get("record_signature") == evidence.get("signature")
+        bool(receipt.get("record_id"))
+        and receipt.get("record_id") == evidence.get("record_id")
+        and bool(receipt.get("record_signature"))
+        and receipt.get("record_signature") == (evidence.get("record_signature") or evidence.get("signature"))
+        and bool(receipt.get("public_key"))
         and receipt.get("public_key") == (evidence.get("public_key") or evidence.get("key_id"))
-        and receipt.get("request_hash") == evidence_payload.get("input_hash")
-        and receipt.get("response_hash") == evidence_payload.get("output_hash")
+        and hashes_ok
     )
     checks = [
         *receipt_result["checks"],
@@ -114,3 +137,7 @@ def main() -> int:
     result = verify_bundle(receipt=receipt, evidence=evidence)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["valid"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

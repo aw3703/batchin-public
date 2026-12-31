@@ -1,20 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * Verify a real VaaS record through the authenticated BatchIn API.
- * This command deliberately fails closed: it never constructs a receipt or
- * marks a record as verified from its ID alone.
+ * Verify a VaaS receipt bundle offline (Ed25519 + canonical SHA-256) or query
+ * the authenticated BatchIn API (`--endpoint`) for a live hosted record.
+ * Never fabricates receipts or anchors from a record ID alone.
  */
+import fs from "node:fs";
 import process from "node:process";
-
-const args = process.argv.slice(2);
-const isJson = args.includes("--json");
-const recordId = args[1];
-const endpointIndex = args.indexOf("--endpoint");
-const configuredEndpoint = endpointIndex !== -1 && args[endpointIndex + 1]
-  ? args[endpointIndex + 1]
-  : process.env.BATCHIN_API_BASE_URL || "https://api.batchin.tech";
-const apiKey = process.env.BATCHIN_API_KEY;
+import { parseArgs } from "node:util";
+import { verifyBundle } from "../dist/client.js";
 
 function printHelp() {
   console.log(`
@@ -22,41 +16,97 @@ BatchIn VaaS verifier
 
 Usage:
   npx @batchin/vaas verify <record_id> [options]
+  npx @batchin/vaas verify --receipt <receipt.json> --evidence <evidence.json> [options]
 
 Options:
-  --endpoint <url>  API endpoint (default: https://api.batchin.tech)
-  --json            Print the API verification response as JSON
-  --help, -h        Show this help
-
-The command requires BATCHIN_API_KEY and verifies the record returned by the
-authenticated API. It does not create synthetic receipts or anchors.
+  --receipt <path>     Local receipt JSON file (enables offline Ed25519 verification)
+  --evidence <path>    Local evidence JSON file (enables offline Ed25519 verification)
+  --public-key <key>   Expected Ed25519 public key tag (optional offline pin)
+  --endpoint <url>     API endpoint for hosted lookup (default: https://api.batchin.tech)
+  --json               Print verification result as JSON
+  --help, -h           Show this help
 `);
 }
 
-if (args.includes("--help") || args.includes("-h")) {
+let parsed;
+try {
+  parsed = parseArgs({
+    args: process.argv.slice(2),
+    allowPositionals: true,
+    options: {
+      receipt: { type: "string" },
+      evidence: { type: "string" },
+      "public-key": { type: "string" },
+      endpoint: { type: "string" },
+      json: { type: "boolean", default: false },
+      help: { type: "boolean", short: "h", default: false },
+    },
+  });
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  printHelp();
+  process.exit(1);
+}
+
+const { values, positionals } = parsed;
+if (values.help) {
   printHelp();
   process.exit(0);
 }
 
-if (!recordId) {
+const isJson = Boolean(values.json);
+const command = positionals[0];
+const recordId = command === "verify" ? positionals[1] : command;
+
+if (command === "verify" || (!command && (values.receipt || values.evidence))) {
+  // OK
+} else if (!command) {
+  printHelp();
+  process.exit(1);
+} else {
+  console.error(`Unknown command: ${command}`);
   printHelp();
   process.exit(1);
 }
 
-if (args[0] !== "verify") {
-  console.error(`Unknown command: ${args[0]}`);
-  printHelp();
-  process.exit(1);
+async function runOffline() {
+  if (!values.receipt || !values.evidence) {
+    throw new Error("Both --receipt and --evidence are required for offline bundle verification.");
+  }
+  const receipt = JSON.parse(fs.readFileSync(values.receipt, "utf8"));
+  const evidence = JSON.parse(fs.readFileSync(values.evidence, "utf8"));
+  const result = verifyBundle({ receipt, evidence });
+
+  if (values["public-key"]) {
+    const pinned = values["public-key"].trim();
+    const matches = receipt.public_key === pinned && (evidence.public_key ?? evidence.key_id) === pinned;
+    result.checks.push({ name: "pinned_public_key", valid: matches });
+    result.valid = result.checks.every((c) => c.valid);
+  }
+
+  if (isJson) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    const checks = result.checks.map((item) => `${item.name}: ${item.valid ? "valid" : "invalid"}`).join(", ");
+    console.log(result.valid ? "VaaS offline bundle verified" : "VaaS offline bundle verification failed");
+    console.log(`Record ID: ${result.record_id ?? "unknown"}`);
+    console.log(`Checks: ${checks}`);
+  }
+  if (!result.valid) process.exitCode = 1;
 }
 
-if (!apiKey) {
-  console.error("BATCHIN_API_KEY is required to verify a hosted VaaS record.");
-  process.exit(1);
-}
-
-const endpoint = configuredEndpoint.replace(/\/$/, "").replace(/\/v1$/, "");
-
-async function main() {
+async function runRemote() {
+  if (!recordId) {
+    printHelp();
+    process.exit(1);
+  }
+  const apiKey = process.env.BATCHIN_API_KEY;
+  if (!apiKey) {
+    console.error("BATCHIN_API_KEY is required to verify a hosted VaaS record.");
+    process.exit(1);
+  }
+  const rawEndpoint = values.endpoint || process.env.BATCHIN_API_BASE_URL || "https://api.batchin.tech";
+  const endpoint = rawEndpoint.replace(/\/$/, "").replace(/\/v1$/, "");
   const response = await fetch(`${endpoint}/v1/audit/${encodeURIComponent(recordId)}/verify`, {
     headers: {
       Accept: "application/json",
@@ -84,13 +134,14 @@ async function main() {
   const checks = Array.isArray(payload?.checks)
     ? payload.checks.map((item) => `${item.name ?? "check"}: ${item.valid ? "valid" : "invalid"}`).join(", ")
     : "none returned";
-  console.log(`${valid ? "VaaS receipt verified" : "VaaS receipt verification failed"}`);
+  console.log(valid ? "VaaS receipt verified" : "VaaS receipt verification failed");
   console.log(`Record ID: ${payload?.record_id ?? recordId}`);
   console.log(`Checks: ${checks}`);
   if (!valid) process.exitCode = 1;
 }
 
-main().catch((error) => {
+const runner = values.receipt || values.evidence ? runOffline : runRemote;
+runner().catch((error) => {
   console.error(`Verification failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 });

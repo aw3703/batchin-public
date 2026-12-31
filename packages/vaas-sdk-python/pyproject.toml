@@ -1,6 +1,10 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
 [project]
 name = "batchin-vaas"
-version = "0.1.0"
+version = "0.2.0"
 description = "BatchIn VaaS Python SDK and local bundle verifier for cryptographic receipts"
 readme = "README.md"
 license = "Apache-2.0"
@@ -17,6 +21,8 @@ Issues = "https://github.com/aw3703/batchin-public/issues"
 [project.scripts]
 batchin-vaas-verify = "batchin_vaas.verifier:main"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/batchin_vaas"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-

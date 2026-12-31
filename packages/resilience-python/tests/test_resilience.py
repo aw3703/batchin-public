@@ -126,5 +126,66 @@ def test_prompt_guard_block_mode() -> None:
     guard = PromptGuard(block_on_secret=True)
     with pytest.raises(ValueError, match="aws_access_key"):
         guard.process({"prompt": "use AKIAIOSFODNN7EXAMPLE"})
-    assert redact_pii("order 1234567890123456")["order"] if False else "[REDACTED_CARD]" not in redact_pii("order 1234567890123456")
+    order_clean = redact_pii("order 1234567890123456")
+    assert "[REDACTED_CARD]" not in order_clean
+    assert "[REDACTED_PHONE]" not in order_clean
     assert "[REDACTED_SECRET]" in redact_secrets("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc1234567890")
+
+
+def test_phone_redaction_ignores_timestamps_dates_and_ipv4() -> None:
+    text = (
+        "ts=1735593339 date=2026-12-30 21:02:00 ip=192.168.1.100 "
+        "call +1-415-555-0199 or (415) 555-0188"
+    )
+    cleaned = redact_pii(text)
+    assert "1735593339" in cleaned
+    assert "2026-12-30 21:02:00" in cleaned
+    assert "192.168.1.100" in cleaned
+    assert "415-555-0199" not in cleaned
+    assert "555-0188" not in cleaned
+    assert cleaned.count("[REDACTED_PHONE]") == 2
+
+
+def test_hedged_race_closes_already_completed_loser_iterator() -> None:
+    closed: list[str] = []
+
+    class TrackingStream:
+        def __init__(self, label: str, first_delay: float) -> None:
+            self.label = label
+            self.first_delay = first_delay
+            self.step = 0
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self) -> bytes:
+            if self.step == 0:
+                await asyncio.sleep(self.first_delay)
+                self.step += 1
+                return f"{self.label}-1".encode()
+            if self.step == 1:
+                await asyncio.sleep(0.05)
+                self.step += 1
+                return f"{self.label}-2".encode()
+            raise StopAsyncIteration
+
+        async def aclose(self) -> None:
+            closed.append(self.label)
+
+    async def primary():
+        return "https://p.example", {}, TrackingStream("primary", 0.04)
+
+    async def secondary():
+        return "https://s.example", {}, TrackingStream("hedge", 0.01)
+
+    async def run():
+        client = HedgedClient(speculative_timeout_seconds=0.01, cancel_loser=True)
+        res = await client.execute_stream(primary, secondary)
+        chunks = [c async for c in res.byte_iterator]
+        return res, chunks
+
+    res, chunks = asyncio.run(run())
+    assert res.winner == "hedge"
+    assert chunks == [b"hedge-1", b"hedge-2"]
+    assert "hedge" in closed
+    assert "primary" in closed
